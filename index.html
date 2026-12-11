@@ -791,39 +791,90 @@
 
         function extractWifiFingerprints(sdp) {
             const subnets = new Set();
+            const ipv6Prefixes = new Set();
             const publicIps = new Set();
-            if (!sdp) return { subnets: [], publicIps: [] };
+            if (!sdp) return { subnets: [], ipv6Prefixes: [], publicIps: [] };
             const lines = sdp.split('\r\n');
             for (const line of lines) {
                 if (line.startsWith('a=candidate:')) {
                     const parts = line.split(' ');
                     const ip = parts[4];
-                    if (line.includes(' typ host') && ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) && !ip.startsWith('127.')) {
-                        const octets = ip.split('.');
-                        subnets.add(`${octets[0]}.${octets[1]}.${octets[2]}`);
-                    } else if (line.includes(' typ srflx') && ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip)) {
-                        publicIps.add(ip);
+                    if (!ip) continue;
+
+                    if (line.includes(' typ host')) {
+                        if (/^\d+\.\d+\.\d+\.\d+$/.test(ip) && !ip.startsWith('127.')) {
+                            const octets = ip.split('.');
+                            // Use /16 for 172.16-31.x.x or 10.x.x.x, and /24 for 192.168.x.x
+                            if (octets[0] === '192' && octets[1] === '168') {
+                                subnets.add(`${octets[0]}.${octets[1]}.${octets[2]}`);
+                            } else {
+                                subnets.add(`${octets[0]}.${octets[1]}`);
+                            }
+                        } else if (ip.includes(':') && !ip.startsWith('fe80') && !ip.startsWith('::1')) {
+                            const groups = ip.split(':').filter(Boolean);
+                            if (groups.length >= 3) {
+                                ipv6Prefixes.add(groups.slice(0, 3).join(':'));
+                            }
+                        }
+                    } else if (line.includes(' typ srflx')) {
+                        if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) {
+                            publicIps.add(ip);
+                        } else if (ip.includes(':')) {
+                            const groups = ip.split(':').filter(Boolean);
+                            if (groups.length >= 3) {
+                                ipv6Prefixes.add(groups.slice(0, 3).join(':'));
+                            }
+                        }
                     }
                 }
             }
-            return { subnets: Array.from(subnets), publicIps: Array.from(publicIps) };
+            return {
+                subnets: Array.from(subnets),
+                ipv6Prefixes: Array.from(ipv6Prefixes),
+                publicIps: Array.from(publicIps)
+            };
         }
 
         function checkSameWifi(hostFp, joinerFp) {
             if (!hostFp || !joinerFp) return true;
-            if (hostFp.publicIps?.length > 0 && joinerFp.publicIps?.length > 0) {
-                return joinerFp.publicIps.some(ip => hostFp.publicIps.includes(ip));
+
+            const hostHasPublic = (hostFp.publicIps?.length || 0) > 0;
+            const joinerHasPublic = (joinerFp.publicIps?.length || 0) > 0;
+            const hostHasIpv6 = (hostFp.ipv6Prefixes?.length || 0) > 0;
+            const joinerHasIpv6 = (joinerFp.ipv6Prefixes?.length || 0) > 0;
+            const hostHasSubnets = (hostFp.subnets?.length || 0) > 0;
+            const joinerHasSubnets = (joinerFp.subnets?.length || 0) > 0;
+
+            // If browsers hide local IPs behind mDNS (.local), allow connection instead of false rejection
+            if ((!hostHasPublic && !hostHasIpv6 && !hostHasSubnets) ||
+                (!joinerHasPublic && !joinerHasIpv6 && !joinerHasSubnets)) {
+                return true;
             }
-            if (hostFp.subnets?.length > 0 && joinerFp.subnets?.length > 0) {
-                return joinerFp.subnets.some(sub => hostFp.subnets.includes(sub));
+
+            if (hostHasPublic && joinerHasPublic) {
+                if (joinerFp.publicIps.some(ip => hostFp.publicIps.includes(ip))) return true;
             }
-            return true;
+            if (hostHasIpv6 && joinerHasIpv6) {
+                if (joinerFp.ipv6Prefixes.some(p => hostFp.ipv6Prefixes.includes(p))) return true;
+            }
+            if (hostHasSubnets && joinerHasSubnets) {
+                if (joinerFp.subnets.some(sub => hostFp.subnets.includes(sub))) return true;
+            }
+
+            // If one device resolved IPv4 and the other resolved IPv6/mDNS on the same router, don't block
+            if ((hostHasPublic !== joinerHasPublic) || (hostHasSubnets !== joinerHasSubnets)) {
+                return true;
+            }
+
+            return false;
         }
 
         function computeNetworkLobbyId(fp) {
             let key = 'default-lan';
             if (fp?.publicIps?.length > 0) {
                 key = fp.publicIps.slice().sort().join('_');
+            } else if (fp?.ipv6Prefixes?.length > 0) {
+                key = fp.ipv6Prefixes.slice().sort().join('_');
             } else if (fp?.subnets?.length > 0) {
                 key = fp.subnets.slice().sort().join('_');
             }
@@ -1071,7 +1122,8 @@
 
                     if (roomSnap.exists()) {
                         const roomData = roomSnap.data();
-                        if (Date.now() - (roomData.createdAt || 0) < 3600000) {
+                        const isFresh = Date.now() - (roomData.lastActive || roomData.createdAt || 0) < 180000;
+                        if (isFresh && roomData.hostId !== state.myId) {
                             state.isHost = false;
                             const joined = await attemptFirestoreRoomJoin(publicRoomId, roomData, true);
                             if (joined) {
@@ -1098,8 +1150,10 @@
                         hostId: state.myId,
                         isPublicLobby: true,
                         wifiFingerprint: wifiFp,
-                        createdAt: Date.now()
+                        createdAt: Date.now(),
+                        lastActive: Date.now()
                     });
+                    startRoomHeartbeat(roomDocRef);
                     listenForWifiJoiners();
                     setConnectingUI(false);
                     enterLobby();
@@ -1170,8 +1224,10 @@
                         hostId: state.myId,
                         isPublicLobby: false,
                         wifiFingerprint: wifiFp,
-                        createdAt: Date.now()
+                        createdAt: Date.now(),
+                        lastActive: Date.now()
                     });
+                    startRoomHeartbeat(roomDocRef);
                     listenForWifiJoiners();
                     setConnectingUI(false);
                     enterLobby();
@@ -1187,6 +1243,19 @@
                 setConnectingUI(false);
                 showToast('Could not create room. Please try again.', 'error');
             }
+        }
+
+        let roomHeartbeatInterval = null;
+
+        function startRoomHeartbeat(roomDocRef) {
+            clearInterval(roomHeartbeatInterval);
+            roomHeartbeatInterval = setInterval(() => {
+                if (!state.isHost) {
+                    clearInterval(roomHeartbeatInterval);
+                    return;
+                }
+                updateDoc(roomDocRef, { lastActive: Date.now() }).catch(() => {});
+            }, 15000);
         }
 
         function createPeerJsHost(hostWifiFp) {
@@ -1306,7 +1375,7 @@
                         }
                     }
                 });
-            });
+            }, (err) => console.error('Joiners listener error:', err));
             state.unsubSignaling.push(unsub);
         }
 
@@ -1419,7 +1488,7 @@
                         if (data.answer && !pc.currentRemoteDescription) {
                             await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
                         }
-                    });
+                    }, (err) => console.error('Answer listener error:', err));
                     state.unsubSignaling.push(unsubAnswer);
 
                     channel.onopen = () => {
@@ -1835,6 +1904,7 @@
         function resetToLanding() {
             clearInterval(state.timerInterval);
             clearInterval(state.publicCountdownInterval);
+            clearInterval(roomHeartbeatInterval);
             state.unsubSignaling.forEach(unsub => {
                 try { unsub(); } catch (e) {}
             });
