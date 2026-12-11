@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ball Knowledge</title>
+    <!-- Custom Emerald Green Basketball Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2304070d' stroke='%2310b981' stroke-width='4'/%3E%3Cpath d='M4 32h56M32 4v56M12 12c11 11 11 29 0 40M52 12c-11 11-11 29 0 40' fill='none' stroke='%2310b981' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS for standalone external hosting signaling -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Fredoka, Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #04070d;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 55%),
+                linear-gradient(rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 28px 28px, 28px 28px;
+            min-height: 100vh;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        /* Subtle CRT scanline overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.14),
+                rgba(0, 0, 0, 0.14) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 40;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .glass-card {
+            background: rgba(10, 16, 28, 0.94);
+            backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(16, 185, 129, 0.35);
+            box-shadow: 0 0 35px rgba(16, 185, 129, 0.08), 0 20px 25px -5px rgba(0, 0, 0, 0.65);
+        }
+        .btn-3d {
+            transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+        }
+        .btn-3d:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .rating-card-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .rating-card-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        .rating-card-btn.selected {
+            transform: scale(1.03);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.45), 0 0 0 2px #10b981;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            50% { transform: scale(1.1); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.9; }
+        }
+        .status-pulse {
+            animation: pulse-ring 2.2s infinite ease-in-out;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #090e1a;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Top Header & Status Pill -->
+    <header class="w-full max-w-4xl flex items-center justify-between gap-2 mb-4 px-1">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center text-emerald-400 text-xl shadow-[0_0_15px_rgba(16,185,129,0.25)]">
+                <i class="fa-solid fa-basketball"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-emerald-400 tracking-wide drop-shadow-[0_0_8px_rgba(16,185,129,0.35)]">Ball Knowledge</h1>
+        </div>
+
+        <div id="status-badge" class="flex items-center gap-2 bg-slate-950/90 border border-emerald-500/35 text-emerald-300 px-3 py-1 rounded-full text-xs font-mono-code font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse shadow-[0_0_8px_#34d399]"></span>
+            <span id="status-text">Ready</span>
+        </div>
+    </header>
+
+    <!-- Toast / Notification Banner -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-4xl relative z-10">
+
+        <!-- VIEW 1: LANDING / JOIN OR HOST -->
+        <section id="view-landing" class="glass-card rounded-3xl p-5 sm:p-8 max-w-lg mx-auto">
+            <div class="text-center mb-5">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono-code font-bold mb-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="lobby-online-count-num">1</span> players nearby
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white">Test Your Ball Knowledge</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">Name a pick for each category and get rated by the room.</p>
+            </div>
+
+            <!-- Username Setup -->
+            <div class="bg-slate-950/80 rounded-2xl p-3 border border-emerald-500/25 mb-5">
+                <label for="player-name" class="block text-[11px] font-mono-code font-bold text-emerald-400 mb-1.5 px-1">USERNAME</label>
+                <div class="relative flex items-center">
+                    <span class="absolute left-3.5 text-emerald-500 font-mono-code font-bold">&gt;</span>
+                    <input type="text" id="player-name" maxlength="16" placeholder="Enter your username" 
+                        class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono-code font-semibold text-emerald-300 placeholder-slate-600 bg-slate-900 text-base">
+                </div>
+            </div>
+
+            <!-- Public Lobby -->
+            <button id="btn-join-public" class="btn-3d w-full py-3.5 px-5 mb-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-lg flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.25)]">
+                <i class="fa-solid fa-users"></i> Join Public Lobby
+            </button>
+
+            <!-- Private Room Actions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="btn-create-room" class="btn-3d py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-bold text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Create Private Room
+                </button>
+
+                <div class="flex gap-2">
+                    <input type="text" id="room-code-input" maxlength="4" placeholder="CODE" 
+                        class="w-24 px-2 py-2.5 rounded-xl border border-cyan-500/40 focus:border-cyan-400 focus:outline-none font-mono-code font-bold text-center text-lg uppercase tracking-widest text-cyan-300 placeholder-slate-600 bg-slate-900">
+                    <button id="btn-join-room" class="btn-3d flex-1 py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm">
+                        Join
+                    </button>
+                </div>
+            </div>
+
+            <!-- Connection Status Indicator -->
+            <div id="connection-spinner" class="hidden mt-4 p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-mono-code font-medium flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-notch fa-spin text-emerald-400"></i>
+                <span id="connection-spinner-text">Connecting...</span>
+            </div>
+        </section>
+
+        <!-- VIEW 2: LOBBY -->
+        <section id="view-lobby" class="hidden glass-card rounded-3xl p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="lobby-type-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono-code font-bold">Private Room</span>
+                        <span id="lobby-player-count" class="text-xs font-mono-code font-semibold text-slate-400">1 / 12</span>
+                        <span id="lobby-rounds-badge" class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-mono-code font-bold">7 Rounds</span>
+                    </div>
+                    <h2 id="lobby-heading" class="text-xl sm:text-2xl font-bold text-white mt-0.5">Lobby</h2>
+                </div>
+
+                <!-- Room Code Display / Public Auto-Start Countdown -->
+                <div class="flex items-center gap-3 bg-slate-950 border border-emerald-500/35 text-white px-4 py-2 rounded-xl">
+                    <div id="lobby-code-box">
+                        <div class="text-[10px] uppercase text-slate-400 font-mono-code font-bold">Code</div>
+                        <div id="lobby-room-code" class="font-mono-code text-2xl font-bold tracking-widest text-emerald-400">----</div>
+                    </div>
+                    <div id="lobby-public-timer-box" class="hidden">
+                        <div class="text-[10px] uppercase text-emerald-300 font-mono-code font-bold">Starts in</div>
+                        <div id="lobby-public-countdown" class="font-mono-code text-2xl font-bold text-emerald-400">30s</div>
+                    </div>
+                    <button id="btn-copy-code" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs" title="Copy Code">
+                        <i class="fa-solid fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5">
+                <!-- Players List -->
+                <div class="md:col-span-2">
+                    <h3 class="text-xs font-mono-code font-bold uppercase text-slate-400 mb-2">Players</h3>
+                    <div id="lobby-players-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto custom-scrollbar pr-1">
+                        <!-- Player cards injected here -->
+                    </div>
+                </div>
+
+                <!-- Game Settings -->
+                <div class="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1 font-mono-code">Rounds (Max 20)</label>
+                            <select id="setting-rounds" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 font-semibold text-sm text-slate-200 disabled:opacity-50 font-mono-code">
+                                <option value="1">1 Round</option>
+                                <option value="2">2 Rounds</option>
+                                <option value="3">3 Rounds</option>
+                                <option value="4">4 Rounds</option>
+                                <option value="5">5 Rounds</option>
+                                <option value="6">6 Rounds</option>
+                                <option value="7" selected>7 Rounds</option>
+                                <option value="8">8 Rounds</option>
+                                <option value="9">9 Rounds</option>
+                                <option value="10">10 Rounds</option>
+                                <option value="11">11 Rounds</option>
+                                <option value="12">12 Rounds</option>
+                                <option value="13">13 Rounds</option>
+                                <option value="14">14 Rounds</option>
+                                <option value="15">15 Rounds</option>
+                                <option value="16">16 Rounds</option>
+                                <option value="17">17 Rounds</option>
+                                <option value="18">18 Rounds</option>
+                                <option value="19">19 Rounds</option>
+                                <option value="20">20 Rounds</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1 font-mono-code">Answer Time</label>
+                            <select id="setting-answer-time" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 font-semibold text-sm text-slate-200 disabled:opacity-50 font-mono-code">
+                                <option value="20">20s</option>
+                                <option value="30" selected>30s</option>
+                                <option value="45">45s</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1 font-mono-code">Vote Time per Answer</label>
+                            <div class="w-full px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/60 font-semibold text-sm text-slate-400 font-mono-code">
+                                10s (Can switch vote)
+                            </div>
+                        </div>
+
+                        <!-- Scoring Legend -->
+                        <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800 text-[11px] space-y-1 font-mono-code">
+                            <div class="font-bold text-slate-400 uppercase text-[10px]">Point Values</div>
+                            <div class="flex justify-between text-slate-400"><span>⚪ Common Ball</span><span class="font-bold">+100 pts</span></div>
+                            <div class="flex justify-between text-cyan-400"><span>🔵 Neutral Ball</span><span class="font-bold">+250 pts</span></div>
+                            <div class="flex justify-between text-emerald-400"><span>👑 Elite Ball</span><span class="font-bold">+500 pts</span></div>
+                            <div class="flex justify-between text-purple-400"><span>🔮 Unknown Ball</span><span class="font-bold">+750 pts</span></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <button id="btn-start-game" class="hidden btn-3d w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-base flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> Start Game
+                        </button>
+                        <div id="guest-waiting-msg" class="hidden text-center py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 font-semibold text-xs">
+                            Waiting for host...
+                        </div>
+                        <button id="btn-leave-lobby" class="w-full py-2 px-3 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 font-semibold text-xs">
+                            Leave
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: CATEGORY ANSWER PHASE -->
+        <section id="view-answer" class="hidden glass-card rounded-3xl p-5 sm:p-7 max-w-xl mx-auto">
+            <div class="flex items-center justify-between mb-4">
+                <span id="answer-round-badge" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono-code font-bold text-xs">
+                    Round 1 / 7
+                </span>
+                <div class="flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-slate-950 border border-emerald-500/40 text-emerald-300 font-display font-bold text-base">
+                    <i class="fa-solid fa-clock text-emerald-400 text-sm"></i>
+                    <span id="answer-timer">30</span>s
+                </div>
+            </div>
+
+            <!-- Random Category Banner -->
+            <div class="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 text-center mb-5 shadow-[0_0_20px_rgba(16,185,129,0.1)]">
+                <div class="text-[11px] font-mono-code font-bold uppercase tracking-wider text-emerald-400 mb-1">Category</div>
+                <div class="flex items-center justify-center gap-2.5">
+                    <span id="category-icon" class="text-3xl">🎮</span>
+                    <h2 id="category-name" class="text-2xl sm:text-3xl font-bold text-white">Video Game</h2>
+                </div>
+                <p id="category-hint" class="text-xs text-slate-400 mt-1">Name a specific title that proves your knowledge.</p>
+            </div>
+
+            <!-- Answer Input Form -->
+            <div class="space-y-3">
+                <div class="relative">
+                    <input type="text" id="answer-text-input" maxlength="60" placeholder="Type your pick..." 
+                        class="w-full px-4 py-3.5 rounded-xl border border-slate-700 focus:border-emerald-400 focus:outline-none text-base font-mono-code font-semibold text-emerald-300 placeholder-slate-600 bg-slate-900">
+                    <button type="button" id="btn-random-answer" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 text-xs font-bold" title="Random Idea">
+                        <i class="fa-solid fa-dice"></i>
+                    </button>
+                </div>
+
+                <button id="btn-submit-answer" class="btn-3d w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-lg">
+                    Lock In Answer
+                </button>
+            </div>
+
+            <!-- Waiting Overlay after submission -->
+            <div id="answer-submitted-status" class="hidden mt-4 p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-center">
+                <div class="text-emerald-300 font-bold text-sm">Locked in! Waiting for everyone else...</div>
+                <p id="answer-progress-count" class="text-xs text-emerald-400/80 font-mono-code font-semibold mt-0.5">1 / 3 ready</p>
+            </div>
+        </section>
+
+        <!-- VIEW 3.5: LATE JOINER WAITING SCREEN -->
+        <section id="view-waiting-round" class="hidden glass-card rounded-3xl p-6 max-w-md mx-auto text-center">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-hourglass-half fa-spin"></i>
+            </div>
+            <h2 id="waiting-screen-title" class="text-2xl font-bold text-white">Round in Progress</h2>
+            <p id="waiting-screen-sub" class="text-sm text-slate-400 mt-1">You'll join automatically when the next round starts.</p>
+            <div class="mt-4 text-xs font-mono-code font-semibold text-slate-500">
+                Room: <span id="waiting-room-label" class="font-bold text-emerald-400">----</span>
+            </div>
+            <button id="btn-leave-waiting" class="mt-4 px-4 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/50 border border-slate-700 text-slate-300 hover:text-rose-300 font-bold text-xs">
+                Leave
+            </button>
+        </section>
+
+        <!-- VIEW 4: SHUFFLED BALL KNOWLEDGE RATING PHASE -->
+        <section id="view-rating" class="hidden glass-card rounded-3xl p-5 sm:p-7 max-w-xl mx-auto text-center">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="rating-round-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs font-mono-code">
+                        Round 1 / 7
+                    </span>
+                    <span id="rating-progress-badge" class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold text-xs font-mono-code">
+                        Pick 1 of 4
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-slate-950 border border-emerald-500/40 text-emerald-300 font-display font-bold text-base">
+                    <i class="fa-solid fa-gavel text-emerald-400 text-sm"></i>
+                    <span id="rating-timer">10</span>s
+                </div>
+            </div>
+
+            <div class="text-xs font-mono-code font-bold uppercase tracking-wider text-slate-400 mb-2">
+                Category: <span id="rating-category-label" class="text-emerald-400">Video Game</span>
+            </div>
+
+            <!-- Shuffled Player Response Card -->
+            <div class="bg-slate-950/90 rounded-2xl border border-emerald-500/35 p-5 mb-4 shadow-[0_0_25px_rgba(16,185,129,0.08)]">
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <span class="text-xs font-mono-code text-emerald-500">@</span>
+                    <span id="rating-author-name" class="font-mono-code font-bold text-slate-300 text-sm">Player</span>
+                </div>
+                <div id="rating-response-text" class="font-display font-bold text-2xl sm:text-3xl text-emerald-300 break-words">
+                    "Outer Wilds"
+                </div>
+            </div>
+
+            <!-- Rating Controls -->
+            <div id="rating-controls-box" class="bg-slate-950/70 rounded-2xl p-4 border border-slate-800">
+                <p id="rating-instruction-text" class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Rate their Ball Knowledge</p>
+                
+                <div id="ball-rating-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <button type="button" data-tier="COMMON" class="rating-card-btn btn-3d py-3 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-200 flex flex-col items-center justify-center gap-1">
+                        <span class="text-xl">⚪</span>
+                        <span class="font-display font-bold text-sm">Common Ball</span>
+                        <span class="text-[11px] font-mono-code font-bold text-slate-400">+100 pts</span>
+                    </button>
+
+                    <button type="button" data-tier="NEUTRAL" class="rating-card-btn btn-3d py-3 px-2 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 flex flex-col items-center justify-center gap-1">
+                        <span class="text-xl">🔵</span>
+                        <span class="font-display font-bold text-sm">Neutral Ball</span>
+                        <span class="text-[11px] font-mono-code font-bold text-cyan-400">+250 pts</span>
+                    </button>
+
+                    <button type="button" data-tier="ELITE" class="rating-card-btn btn-3d py-3 px-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/50 text-emerald-200 flex flex-col items-center justify-center gap-1">
+                        <span class="text-xl">👑</span>
+                        <span class="font-display font-bold text-sm">Elite Ball</span>
+                        <span class="text-[11px] font-mono-code font-bold text-emerald-400">+500 pts</span>
+                    </button>
+
+                    <button type="button" data-tier="UNKNOWN" class="rating-card-btn btn-3d py-3 px-2 rounded-xl bg-purple-950/60 hover:bg-purple-900/60 border border-purple-500/50 text-purple-200 flex flex-col items-center justify-center gap-1">
+                        <span class="text-xl">🔮</span>
+                        <span class="font-display font-bold text-sm">Unknown Ball</span>
+                        <span class="text-[11px] font-mono-code font-bold text-purple-400">+750 pts</span>
+                    </button>
+                </div>
+
+                <div id="rating-status-msg" class="text-xs font-mono-code font-bold text-emerald-400 mt-3">Tap a rating to vote (you can switch anytime before 0s)</div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: ROUND RECAP & FINAL WINNER PODIUM -->
+        <section id="view-results" class="hidden glass-card rounded-3xl p-5 sm:p-7 max-w-2xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                <div>
+                    <span id="results-phase-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono-code font-bold">
+                        Round 1 / 7 Results
+                    </span>
+                    <h2 id="results-main-title" class="text-xl sm:text-2xl font-bold text-white mt-1">Round Breakdown</h2>
+                </div>
+
+                <div id="results-countdown-pill" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300 font-mono-code font-bold text-xs">
+                    Next round in 8s...
+                </div>
+            </div>
+
+            <!-- Final Winner Banner (Only shown after final round) -->
+            <div id="final-winner-banner" class="hidden mt-4 bg-gradient-to-r from-emerald-950 via-slate-900 to-cyan-950 border border-emerald-400/50 rounded-2xl p-5 text-center shadow-[0_0_25px_rgba(16,185,129,0.2)]">
+                <div class="text-4xl mb-1">🏆</div>
+                <div class="text-xs font-mono-code font-bold uppercase tracking-widest text-emerald-400">Ultimate Ball Knower</div>
+                <h3 id="winner-name-display" class="text-2xl sm:text-3xl font-bold text-white mt-1">Player</h3>
+                <div id="winner-score-display" class="inline-block mt-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono-code font-bold text-sm">
+                    0 pts
+                </div>
+            </div>
+
+            <!-- Standings / Leaderboard -->
+            <div class="mt-4">
+                <h3 class="text-xs font-mono-code font-bold uppercase text-slate-400 mb-2">Leaderboard</h3>
+                <div id="results-scoreboard" class="space-y-2"></div>
+            </div>
+
+            <!-- Current Round Responses Recap -->
+            <div id="round-responses-section" class="mt-5">
+                <h3 id="round-responses-heading" class="text-xs font-mono-code font-bold uppercase text-slate-400 mb-2">This Round's Picks</h3>
+                <div id="round-responses-list" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-1"></div>
+            </div>
+
+            <!-- Footer Action -->
+            <div id="final-results-footer" class="hidden mt-5 pt-3 border-t border-slate-800 flex items-center justify-center">
+                <button id="btn-back-to-lobby" class="btn-3d px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm">
+                    Back to Lobby
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- FIREBASE SIGNALING SETUP ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ball-knowledge-local';
+        let db = null;
+        let currentUserId = null;
+        let authReadyPromise = null;
+        let peerInstance = null;
+        let presenceHeartbeatInterval = null;
+        let unsubPresence = null;
+        let networkOnlineCount = 1;
+
+        if (firebaseConfig) {
+            const fbApp = initializeApp(firebaseConfig);
+            const auth = getAuth(fbApp);
+            db = getFirestore(fbApp);
+            authReadyPromise = (async () => {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUserId = cred.user.uid;
+                    return cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUserId = cred.user.uid;
+                    return cred.user;
+                }
+            })().catch(err => {
+                console.error('Auth error:', err);
+                return null;
+            });
+        }
+
+        // --- PERSISTENT PROFILE HELPERS ---
+        async function loadSavedProfile() {
+            try {
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user && currentUserId) {
+                    const profileRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'profile', 'settings');
+                    const snap = await getDoc(profileRef);
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data.name) {
+                            state.myName = data.name;
+                            const nameInput = document.getElementById('player-name');
+                            if (nameInput) nameInput.value = data.name;
+                        }
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load profile:', err);
+            }
+
+            try {
+                if (window.name && window.name.startsWith('bk_profile:')) {
+                    const parsed = JSON.parse(window.name.slice('bk_profile:'.length));
+                    if (parsed.name) {
+                        state.myName = parsed.name;
+                        const nameInput = document.getElementById('player-name');
+                        if (nameInput) nameInput.value = parsed.name;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function saveProfile(name) {
+            try {
+                window.name = 'bk_profile:' + JSON.stringify({ name });
+            } catch (e) {}
+
+            try {
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user && currentUserId) {
+                    const profileRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'profile', 'settings');
+                    await setDoc(profileRef, {
+                        name,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                }
+            } catch (err) {
+                console.error('Failed to save profile:', err);
+            }
+        }
+
+        // --- GAME CONSTANTS & CATEGORIES ---
+        const TOTAL_ROUNDS = 7;
+        const VOTE_DISPLAY_SECONDS = 10;
+
+        const RATING_POINTS = {
+            COMMON: 100,
+            NEUTRAL: 250,
+            ELITE: 500,
+            UNKNOWN: 750
+        };
+
+        const CATEGORIES = [
+            { name: 'Video Game', icon: '🎮', hint: 'Name a specific game that shows elite gaming knowledge.', examples: ['Outer Wilds', 'Chrono Trigger', 'Hollow Knight', 'Disco Elysium', 'Shadow of the Colossus'] },
+            { name: 'Song / Track', icon: '🎵', hint: 'Drop a specific song that proves immaculate music taste.', examples: ['Nights - Frank Ocean', 'Let It Happen - Tame Impala', '90210 - Travis Scott', 'Runaway - Kanye West', 'Chamber of Reflection'] },
+            { name: 'Animal', icon: '🦎', hint: 'Name a specific creature from the animal kingdom.', examples: ['Mantis Shrimp', 'Snow Leopard', 'Shoebill Stork', 'Axolotl', 'Pangolin'] },
+            { name: 'Movie', icon: '🎬', hint: 'Name a specific film that certifies true cinema knowledge.', examples: ['Whiplash', 'Parasite', 'Into the Spider-Verse', 'No Country for Old Men', 'Blade Runner 2049'] },
+            { name: 'Snack or Food', icon: '🍜', hint: 'Name a specific dish, snack, or treat.', examples: ['Birria Tacos', 'Tonkotsu Ramen', 'Mango Sticky Rice', 'Takis Fuego', 'Banh Mi'] },
+            { name: 'Athlete', icon: '🏆', hint: 'Name a specific sports legend or underrated hooper/player.', examples: ['Allen Iverson', 'Ronaldinho', 'Nikola Jokic', 'Shohei Ohtani', 'Thierry Henry'] },
+            { name: 'TV Show / Anime', icon: '📺', hint: 'Name a specific series worth binging.', examples: ['Severance', 'Attack on Titan', 'Breaking Bad', 'Avatar: The Last Airbender', 'True Detective S1'] },
+            { name: 'Fictional Character', icon: '🦸', hint: 'Name an iconic or deep-cut character.', examples: ['Uncle Iroh', 'Spider-Man 2099', 'Zuko', 'Darth Vader', 'Gojo Satoru'] },
+            { name: 'Music Album', icon: '💿', hint: 'Name a classic or underrated album front-to-back.', examples: ['Blonde', 'Good Kid, M.A.A.D City', 'Random Access Memories', 'IGOR', 'Currents'] },
+            { name: 'Historical Figure', icon: '🏛️', hint: 'Name a real person from history.', examples: ['Nikola Tesla', 'Mansa Musa', 'Leonardo da Vinci', 'Cleopatra', 'Miyamoto Musashi'] },
+            { name: 'Mythological Creature', icon: '🐉', hint: 'Name a beast or entity from mythology or folklore.', examples: ['Phoenix', 'Kitsune', 'Cerberus', 'Leviathan', 'Wendigo'] },
+            { name: 'Board or Card Game', icon: '🎲', hint: 'Name a tabletop, card, or party game.', examples: ['Catan', 'UNO No Mercy', 'Codenames', 'Chess', 'Coup'] },
+            { name: 'City or Destination', icon: '🌍', hint: 'Name a specific city or place around the world.', examples: ['Kyoto', 'Reykjavik', 'Barcelona', 'Seoul', 'Istanbul'] },
+            { name: 'Superpower', icon: '⚡', hint: 'Name a specific superpower or ability.', examples: ['Time Manipulation', 'Teleportation', 'Gravity Control', 'Telekinesis', 'Shape-shifting'] },
+            { name: 'Musical Instrument', icon: '🎷', hint: 'Name a specific instrument.', examples: ['Tenor Saxophone', 'Electric Bass', 'Synthesizer', 'Cello', 'Kalimba'] },
+            { name: 'Cartoon / Animated Movie', icon: '🎨', hint: 'Name a classic or underrated animated film.', examples: ['Ratatouille', 'Treasure Planet', 'The Iron Giant', 'Fantastic Mr. Fox', 'Spirited Away'] },
+            { name: 'Sneaker or Shoe', icon: '👟', hint: 'Name a specific sneaker silhouette or colorway.', examples: ['Jordan 4 Bred', 'New Balance 990v5', 'ASICS Gel-Kayano 14', 'Air Max 95 Neon', 'Salomon XT-6'] },
+            { name: 'Drink / Beverage', icon: '🧋', hint: 'Name a specific drink, soda, tea, or refreshment.', examples: ['Horchata', 'Thai Iced Tea', 'Baja Blast', 'Matcha Latte', 'Jarritos Mandarin'] },
+            { name: 'Historical Event', icon: '📜', hint: 'Name a notable moment or era in world history.', examples: ['Space Race', 'Renaissance', 'Fall of Constantinople', 'Apollo 11 Moon Landing', 'Bronze Age'] },
+            { name: 'Car or Vehicle', icon: '🏎️', hint: 'Name an iconic car, bike, or ride.', examples: ['Nissan Skyline GT-R R34', 'Porsche 911 GT3', 'Mazda RX-7', 'Honda NSX', 'Toyota Supra MK4'] },
+            { name: 'Comic Book / Manga', icon: '📖', hint: 'Name a standout manga series, comic run, or graphic novel.', examples: ['Berserk', 'Vagabond', 'Watchmen', 'Chainsaw Man', 'All-Star Superman'] },
+            { name: 'Video Game Boss', icon: '👹', hint: 'Name an unforgettable boss fight from any video game.', examples: ['Malenia', 'Sans', 'Vergil', 'Bowser', 'Orphan of Kos'] },
+            { name: 'Music Producer / Beatmaker', icon: '🎛️', hint: 'Name a legendary or underground producer behind classic tracks.', examples: ['J Dilla', 'Metro Boomin', 'Pharrell Williams', 'Madlib', 'Kaytranada'] },
+            { name: 'Meme or Internet Moment', icon: '💻', hint: 'Name an all-time classic internet video, meme, or viral moment.', examples: ['Leeroy Jenkins', 'Nyan Cat', 'Charlie Bit My Finger', 'Wii Shop Channel Theme', 'Doge'] },
+            { name: 'Candy or Dessert', icon: '🍰', hint: 'Name a top-tier candy bar, pastry, or sweet treat.', examples: ['Tiramisu', 'Sour Patch Kids', 'Churros', 'Crème Brûlée', 'Reese’s Peanut Butter Cups'] },
+            { name: 'Book or Novel', icon: '📚', hint: 'Name a great fiction or non-fiction book.', examples: ['Dune', '1984', 'The Hobbit', 'Project Hail Mary', 'Crime and Punishment'] },
+            { name: 'Space Object or Phenomenon', icon: '🪐', hint: 'Name a planet, moon, nebula, or cosmic event.', examples: ['Saturn’s Rings', 'Supernova', 'Pillars of Creation', 'Europa', 'Halley’s Comet'] },
+            { name: 'Dinosaur or Prehistoric Beast', icon: '🦖', hint: 'Name a specific dinosaur or ancient creature.', examples: ['Spinosaurus', 'Ankylosaurus', 'Triceratops', 'Megalodon', 'Quetzalcoatlus'] },
+            { name: 'Clothing Brand or Streetwear', icon: '🧥', hint: 'Name an iconic fashion label, streetwear brand, or archive piece.', examples: ['Stüssy', 'Carhartt WIP', 'Arc’teryx', 'Supreme', 'Maison Margiela'] },
+            { name: 'Soundtrack / Game Score', icon: '🎼', hint: 'Name a movie, anime, or game OST that goes hard.', examples: ['Interstellar OST', 'Minecraft Volume Alpha', 'Undertale OST', 'Cowboy Bebop OST', 'Persona 5 OST'] },
+            { name: 'Fast Food Menu Item', icon: '🍔', hint: 'Name a specific item from a fast-food or drive-thru menu.', examples: ['Crunchwrap Supreme', 'Popeyes Spicy Chicken Sandwich', 'Animal Style Fries', 'McGriddle', 'Baja Blast Freeze'] },
+            { name: 'Plant, Tree, or Flower', icon: '🌿', hint: 'Name a specific species of plant, tree, or flower.', examples: ['Venus Flytrap', 'Cherry Blossom', 'Giant Sequoia', 'Bird of Paradise', 'Bonsai Maple'] },
+            { name: 'Toy or Childhood Nostalgia', icon: '🪀', hint: 'Name a classic toy, gadget, or childhood throwback.', examples: ['Beyblade', 'Tamagotchi', 'Hot Wheels', 'Bionicle', 'Nintendo DS Lite'] },
+            { name: 'Sports Moment or Play', icon: '🏟️', hint: 'Name a legendary play, game, or championship moment.', examples: ['The Block (2016 Finals)', 'Minneapolis Miracle', 'Aguero 93:20', 'Helmet Catch', 'Flu Game'] },
+            { name: 'Holiday or Festival', icon: '🎆', hint: 'Name a celebration, cultural festival, or holiday.', examples: ['Diwali', 'Lunar New Year', 'Día de los Muertos', 'Halloween', 'Oktoberfest'] },
+            { name: 'Sci-Fi or Fantasy Weapon', icon: '⚔️', hint: 'Name a famous weapon or artifact from fiction.', examples: ['Lightsaber', 'Master Sword', 'Mjolnir', 'Energy Sword', 'Keyblade'] },
+            { name: 'YouTuber or Streamer', icon: '🎥', hint: 'Name a creator, streamer, or classic channel.', examples: ['Markiplier', 'CoryxKenshin', 'MKBHD', 'Jerma985', 'VSauce'] },
+            { name: 'Fruit or Vegetable', icon: '🥭', hint: 'Name a specific fruit, berry, or veggie.', examples: ['Lychee', 'Honeycrisp Apple', 'Dragon Fruit', 'Plantain', 'Pomegranate'] },
+            { name: 'Boardwalk / Arcade Game', icon: '🕹️', hint: 'Name a classic arcade cabinet or carnival game.', examples: ['Dance Dance Revolution', 'Time Crisis', 'Street Fighter II', 'Skee-Ball', 'Pac-Man'] },
+            { name: 'Architecture or Landmark', icon: '🗼', hint: 'Name a famous building, monument, or wonder.', examples: ['Sagrada Família', 'Machu Picchu', 'Colosseum', 'Petra', 'Tokyo Tower'] }
+        ];
+
+        const state = {
+            myId: 'p-' + Math.random().toString(36).substring(2, 9),
+            myName: '',
+            wifiPublicIp: null,
+            isHost: false,
+            isPublicLobby: false,
+            roomCode: '',
+            connections: {},
+            hostConn: null,
+            unsubSignaling: [],
+            players: [],
+            settings: {
+                totalRounds: TOTAL_ROUNDS,
+                answerTime: 30,
+                voteTime: VOTE_DISPLAY_SECONDS
+            },
+            phase: 'LOBBY',
+            currentRound: 0,
+            totalRounds: TOTAL_ROUNDS,
+            usedCategoryIndices: [],
+            currentCategory: null,
+            roundSubmissions: {},
+            ratingQueue: [],
+            currentRatingIndex: 0,
+            currentVotes: {},
+            selectedVoteTier: null,
+            publicCountdownInterval: null,
+            publicTimeLeft: 30,
+            timerInterval: null,
+            timeLeft: 0,
+            hasSubmittedCurrentRound: false
+        };
+
+        // --- UI HELPERS ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-slate-950 border-cyan-400 text-cyan-200',
+                success: 'bg-slate-950 border-emerald-400 text-emerald-200',
+                warning: 'bg-slate-950 border-amber-400 text-amber-200',
+                error: 'bg-slate-950 border-rose-500 text-rose-200'
+            };
+            const icons = {
+                info: 'fa-circle-info',
+                success: 'fa-circle-check',
+                warning: 'fa-triangle-exclamation',
+                error: 'fa-circle-xmark'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl text-sm font-semibold transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-lg"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function showView(viewId) {
+            ['view-landing', 'view-lobby', 'view-answer', 'view-waiting-round', 'view-rating', 'view-results'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        function setConnectingUI(isLoading, text = 'Connecting...') {
+            const spinner = document.getElementById('connection-spinner');
+            const spinnerText = document.getElementById('connection-spinner-text');
+            const createBtn = document.getElementById('btn-create-room');
+            const joinBtn = document.getElementById('btn-join-room');
+            const publicBtn = document.getElementById('btn-join-public');
+
+            if (isLoading) {
+                spinnerText.textContent = text;
+                spinner.classList.remove('hidden');
+                createBtn.disabled = true;
+                joinBtn.disabled = true;
+                if (publicBtn) publicBtn.disabled = true;
+            } else {
+                spinner.classList.add('hidden');
+                createBtn.disabled = false;
+                joinBtn.disabled = false;
+                if (publicBtn) publicBtn.disabled = false;
+            }
+        }
+
+        // --- LOCAL P2P & ROOM DISCOVERY HELPERS ---
+        const RTC_CONFIG = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+            ],
+            iceTransportPolicy: 'all'
+        };
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function filterLocalWifiSdp(desc) {
+            if (!desc || !desc.sdp) return desc;
+            const lines = desc.sdp.split('\r\n');
+            const filtered = lines.filter(line => {
+                if (line.startsWith('a=candidate:')) {
+                    return !line.includes(' typ relay');
+                }
+                return true;
+            });
+            return { type: desc.type, sdp: filtered.join('\r\n') };
+        }
+
+        function gatherLocalCandidates(pc) {
+            return new Promise((resolve) => {
+                if (pc.iceGatheringState === 'complete') {
+                    resolve();
+                    return;
+                }
+                const timeout = setTimeout(resolve, 2500);
+                pc.addEventListener('icegatheringstatechange', () => {
+                    if (pc.iceGatheringState === 'complete') {
+                        clearTimeout(timeout);
+                        resolve();
+                    }
+                });
+            });
+        }
+
+        function extractWifiFingerprints(sdp) {
+            const subnets = new Set();
+            const publicIps = new Set();
+            if (!sdp) return { subnets: [], publicIps: [] };
+            const lines = sdp.split('\r\n');
+            for (const line of lines) {
+                if (line.startsWith('a=candidate:')) {
+                    const parts = line.split(' ');
+                    const ip = parts[4];
+                    if (line.includes(' typ host') && ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) && !ip.startsWith('127.')) {
+                        const octets = ip.split('.');
+                        subnets.add(`${octets[0]}.${octets[1]}.${octets[2]}`);
+                    } else if (line.includes(' typ srflx') && ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip)) {
+                        publicIps.add(ip);
+                    }
+                }
+            }
+            return { subnets: Array.from(subnets), publicIps: Array.from(publicIps) };
+        }
+
+        function checkSameWifi(hostFp, joinerFp) {
+            if (!hostFp || !joinerFp) return true;
+            if (hostFp.publicIps?.length > 0 && joinerFp.publicIps?.length > 0) {
+                return joinerFp.publicIps.some(ip => hostFp.publicIps.includes(ip));
+            }
+            if (hostFp.subnets?.length > 0 && joinerFp.subnets?.length > 0) {
+                return joinerFp.subnets.some(sub => hostFp.subnets.includes(sub));
+            }
+            return true;
+        }
+
+        function computeNetworkLobbyId(fp) {
+            let key = 'default-lan';
+            if (fp?.publicIps?.length > 0) {
+                key = fp.publicIps.slice().sort().join('_');
+            } else if (fp?.subnets?.length > 0) {
+                key = fp.subnets.slice().sort().join('_');
+            }
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) {
+                hash = ((hash << 5) - hash) + key.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'BK_' + Math.abs(hash).toString(36).toUpperCase().slice(0, 6);
+        }
+
+        async function probeLocalWifiFingerprint() {
+            const probePc = new RTCPeerConnection(RTC_CONFIG);
+            probePc.createDataChannel('probe');
+            const probeOffer = await probePc.createOffer();
+            await probePc.setLocalDescription(probeOffer);
+            await gatherLocalCandidates(probePc);
+            const fp = extractWifiFingerprints(probePc.localDescription.sdp);
+            probePc.close();
+            return fp;
+        }
+
+        // --- NEARBY PLAYERS TRACKER ---
+        function updateOnlinePlayersUI(count) {
+            networkOnlineCount = Math.max(1, count);
+            const el = document.getElementById('lobby-online-count-num');
+            if (el) el.textContent = networkOnlineCount;
+        }
+
+        async function startNetworkPresenceTracker() {
+            try {
+                const wifiFp = await probeLocalWifiFingerprint();
+                const netKey = computeNetworkLobbyId(wifiFp);
+                const user = authReadyPromise ? await authReadyPromise : null;
+
+                if (db && user) {
+                    const presenceCol = collection(db, 'artifacts', appId, 'public', 'data', `bk_presence_${netKey}`);
+                    const myDoc = doc(presenceCol, state.myId);
+
+                    const beat = () => setDoc(myDoc, { lastSeen: Date.now() }).catch(() => {});
+                    await beat();
+                    presenceHeartbeatInterval = setInterval(beat, 15000);
+
+                    unsubPresence = onSnapshot(presenceCol, (snap) => {
+                        const now = Date.now();
+                        let active = 0;
+                        snap.forEach(d => {
+                            if (now - (d.data()?.lastSeen || 0) < 40000) active++;
+                        });
+                        updateOnlinePlayersUI(active);
+                    });
+
+                    window.addEventListener('beforeunload', () => {
+                        deleteDoc(myDoc).catch(() => {});
+                    });
+                } else {
+                    updateOnlinePlayersUI(1);
+                }
+            } catch (e) {
+                updateOnlinePlayersUI(1);
+            }
+        }
+
+        // --- PUBLIC LOBBY: AUTO-DISCOVER OR BECOME HOST ---
+        async function joinOrHostPublicLobby() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (!nameInput) {
+                showToast('Enter a username first!', 'warning');
+                return;
+            }
+            saveProfile(nameInput);
+
+            setConnectingUI(true, 'Finding Public Lobby...');
+            try {
+                const wifiFp = await probeLocalWifiFingerprint();
+                const publicRoomId = computeNetworkLobbyId(wifiFp);
+
+                state.wifiPublicIp = wifiFp;
+                state.myName = nameInput;
+                state.isPublicLobby = true;
+                state.roomCode = publicRoomId;
+
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user) {
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'bk_rooms', publicRoomId);
+                    const roomSnap = await getDoc(roomDocRef);
+
+                    if (roomSnap.exists()) {
+                        const roomData = roomSnap.data();
+                        if (Date.now() - (roomData.createdAt || 0) < 3600000) {
+                            state.isHost = false;
+                            const joined = await attemptFirestoreRoomJoin(publicRoomId, roomData, true);
+                            if (joined) {
+                                setConnectingUI(false);
+                                showToast('Joined the Public Lobby!', 'success');
+                                return;
+                            }
+                        }
+                    }
+
+                    state.isHost = true;
+                    state.settings.totalRounds = TOTAL_ROUNDS;
+                    state.settings.answerTime = 30;
+                    state.settings.voteTime = VOTE_DISPLAY_SECONDS;
+                    state.players = [{
+                        id: state.myId,
+                        name: state.myName,
+                        isHost: false,
+                        score: 0,
+                        waitingForNextRound: false
+                    }];
+                    await setDoc(roomDocRef, {
+                        roomCode: publicRoomId,
+                        hostId: state.myId,
+                        isPublicLobby: true,
+                        wifiFingerprint: wifiFp,
+                        createdAt: Date.now()
+                    });
+                    listenForWifiJoiners();
+                    setConnectingUI(false);
+                    enterLobby();
+                    startPublicLobbyAutoTimer();
+                    showToast('Opened the Public Lobby!', 'success');
+                } else if (typeof Peer !== 'undefined') {
+                    const joinedPeer = await tryJoinPeerJsRoom(publicRoomId, wifiFp, true);
+                    if (!joinedPeer) {
+                        state.isHost = true;
+                        state.settings.totalRounds = TOTAL_ROUNDS;
+                        state.settings.answerTime = 30;
+                        state.settings.voteTime = VOTE_DISPLAY_SECONDS;
+                        state.players = [{
+                            id: state.myId,
+                            name: state.myName,
+                            isHost: false,
+                            score: 0,
+                            waitingForNextRound: false
+                        }];
+                        await createPeerJsHost(wifiFp);
+                        setConnectingUI(false);
+                        enterLobby();
+                        startPublicLobbyAutoTimer();
+                        showToast('Opened the Public Lobby!', 'success');
+                    }
+                } else {
+                    throw new Error('Could not connect.');
+                }
+            } catch (err) {
+                console.error(err);
+                setConnectingUI(false);
+                showToast('Could not join the Public Lobby.', 'error');
+            }
+        }
+
+        // --- HOST: CREATE PRIVATE ROOM ---
+        async function createRoom() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (!nameInput) {
+                showToast('Enter a username first!', 'warning');
+                return;
+            }
+            saveProfile(nameInput);
+            setConnectingUI(true, 'Creating room...');
+
+            try {
+                const wifiFp = await probeLocalWifiFingerprint();
+                const code = generateRoomCode();
+
+                state.wifiPublicIp = wifiFp;
+                state.myName = nameInput;
+                state.isHost = true;
+                state.isPublicLobby = false;
+                state.roomCode = code;
+                state.players = [{
+                    id: state.myId,
+                    name: state.myName,
+                    isHost: true,
+                    score: 0,
+                    waitingForNextRound: false
+                }];
+
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user) {
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'bk_rooms', code);
+                    await setDoc(roomDocRef, {
+                        roomCode: code,
+                        hostId: state.myId,
+                        isPublicLobby: false,
+                        wifiFingerprint: wifiFp,
+                        createdAt: Date.now()
+                    });
+                    listenForWifiJoiners();
+                    setConnectingUI(false);
+                    enterLobby();
+                } else if (typeof Peer !== 'undefined') {
+                    await createPeerJsHost(wifiFp);
+                    setConnectingUI(false);
+                    enterLobby();
+                } else {
+                    throw new Error('Could not connect.');
+                }
+            } catch (err) {
+                console.error(err);
+                setConnectingUI(false);
+                showToast('Could not create room. Please try again.', 'error');
+            }
+        }
+
+        function createPeerJsHost(hostWifiFp) {
+            return new Promise((resolve, reject) => {
+                if (peerInstance) {
+                    try { peerInstance.destroy(); } catch (e) {}
+                }
+                const peerId = `ballknowledge-${state.roomCode}`;
+                const peer = new Peer(peerId);
+                peerInstance = peer;
+
+                peer.on('open', () => resolve());
+                peer.on('error', (err) => reject(err));
+
+                peer.on('connection', (conn) => {
+                    conn.on('open', () => {
+                        const remoteFp = conn.metadata?.wifiFingerprint;
+                        if (!checkSameWifi(hostWifiFp, remoteFp)) {
+                            conn.send({ type: 'ERROR', message: 'Unable to join this room.' });
+                            setTimeout(() => conn.close(), 300);
+                            return;
+                        }
+                    });
+
+                    let boundPlayerId = null;
+                    conn.on('data', (data) => {
+                        if (data.type === 'JOIN_REQUEST') {
+                            boundPlayerId = data.player.id;
+                            state.connections[boundPlayerId] = {
+                                send: (msg) => { if (conn.open) conn.send(msg); },
+                                close: () => conn.close()
+                            };
+                        }
+                        if (boundPlayerId) {
+                            handleHostMessage(boundPlayerId, data);
+                        }
+                    });
+
+                    conn.on('close', () => {
+                        if (boundPlayerId) {
+                            delete state.connections[boundPlayerId];
+                            removePlayer(boundPlayerId);
+                        }
+                    });
+                });
+            });
+        }
+
+        function listenForWifiJoiners() {
+            const joinersColRef = collection(db, 'artifacts', appId, 'public', 'data', `bk_joiners_${state.roomCode}`);
+            const unsub = onSnapshot(joinersColRef, (snapshot) => {
+                snapshot.docChanges().forEach(async (change) => {
+                    if (change.type === 'added') {
+                        const joinerDoc = change.doc;
+                        const data = joinerDoc.data();
+                        if (!data || !data.offer || data.answer || data.rejected) return;
+
+                        try {
+                            const joinerFp = extractWifiFingerprints(data.offer.sdp);
+                            if (!checkSameWifi(state.wifiPublicIp, joinerFp)) {
+                                await updateDoc(joinerDoc.ref, {
+                                    rejected: true,
+                                    reason: 'Unable to join this room.'
+                                });
+                                return;
+                            }
+
+                            const pc = new RTCPeerConnection(RTC_CONFIG);
+                            let boundPlayerId = data.joinerId;
+
+                            pc.ondatachannel = (event) => {
+                                const channel = event.channel;
+                                channel.onopen = () => {
+                                    state.connections[boundPlayerId] = {
+                                        send: (msg) => {
+                                            if (channel.readyState === 'open') {
+                                                channel.send(JSON.stringify(msg));
+                                            }
+                                        },
+                                        close: () => pc.close()
+                                    };
+                                };
+                                channel.onmessage = (e) => {
+                                    try {
+                                        const msg = JSON.parse(e.data);
+                                        if (msg.type === 'JOIN_REQUEST') {
+                                            boundPlayerId = msg.player.id;
+                                            state.connections[boundPlayerId] = {
+                                                send: (m) => {
+                                                    if (channel.readyState === 'open') {
+                                                        channel.send(JSON.stringify(m));
+                                                    }
+                                                },
+                                                close: () => pc.close()
+                                            };
+                                        }
+                                        handleHostMessage(boundPlayerId, msg);
+                                    } catch (err) {
+                                        console.error('Bad message from peer:', err);
+                                    }
+                                };
+                                channel.onclose = () => {
+                                    delete state.connections[boundPlayerId];
+                                    removePlayer(boundPlayerId);
+                                };
+                            };
+
+                            await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+                            const answer = await pc.createAnswer();
+                            await pc.setLocalDescription(answer);
+                            await gatherLocalCandidates(pc);
+
+                            const filteredAnswer = filterLocalWifiSdp(pc.localDescription);
+                            await updateDoc(joinerDoc.ref, { answer: filteredAnswer });
+                        } catch (err) {
+                            console.error('Failed accepting joiner:', err);
+                        }
+                    }
+                });
+            });
+            state.unsubSignaling.push(unsub);
+        }
+
+        // --- CLIENT: JOIN ROOM USING 4-LETTER CODE ---
+        async function joinRoom() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            const codeInput = document.getElementById('room-code-input').value.trim().toUpperCase();
+
+            if (!nameInput) {
+                showToast('Enter a username first!', 'warning');
+                return;
+            }
+            if (codeInput.length !== 4) {
+                showToast('Enter a 4-letter Room Code!', 'warning');
+                return;
+            }
+
+            saveProfile(nameInput);
+            state.myName = nameInput;
+            state.isHost = false;
+            state.isPublicLobby = false;
+            state.roomCode = codeInput;
+
+            setConnectingUI(true, `Finding room ${codeInput}...`);
+
+            try {
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user) {
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'bk_rooms', codeInput);
+                    const roomSnap = await getDoc(roomDocRef);
+                    if (!roomSnap.exists()) {
+                        setConnectingUI(false);
+                        showToast(`Room "${codeInput}" not found!`, 'error');
+                        return;
+                    }
+                    await attemptFirestoreRoomJoin(codeInput, roomSnap.data(), false);
+                } else if (typeof Peer !== 'undefined') {
+                    const joinerFp = await probeLocalWifiFingerprint();
+                    await tryJoinPeerJsRoom(codeInput, joinerFp, false);
+                } else {
+                    throw new Error('Could not connect.');
+                }
+            } catch (err) {
+                console.error(err);
+                setConnectingUI(false);
+                showToast('Connection failed. Please try again.', 'error');
+            }
+        }
+
+        function attemptFirestoreRoomJoin(roomCode, roomData, silentFail = false) {
+            return new Promise(async (resolve) => {
+                try {
+                    setConnectingUI(true, 'Connecting to room...');
+                    const pc = new RTCPeerConnection(RTC_CONFIG);
+                    const channel = pc.createDataChannel('ball-knowledge', { ordered: true });
+
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    await gatherLocalCandidates(pc);
+
+                    const joinerFp = extractWifiFingerprints(pc.localDescription.sdp);
+                    const hostFp = roomData.wifiFingerprint;
+                    if (!checkSameWifi(hostFp, joinerFp)) {
+                        pc.close();
+                        if (!silentFail) {
+                            setConnectingUI(false);
+                            showToast('Unable to join this room.', 'error');
+                        }
+                        resolve(false);
+                        return;
+                    }
+
+                    const filteredOffer = filterLocalWifiSdp(pc.localDescription);
+                    const joinerDocId = `${state.myId}_${Date.now()}`;
+                    const joinerDocRef = doc(db, 'artifacts', appId, 'public', 'data', `bk_joiners_${roomCode}`, joinerDocId);
+                    await setDoc(joinerDocRef, {
+                        joinerId: state.myId,
+                        offer: filteredOffer,
+                        createdAt: Date.now()
+                    });
+
+                    let connected = false;
+                    const connectionTimeout = setTimeout(() => {
+                        if (!connected) {
+                            pc.close();
+                            deleteDoc(joinerDocRef).catch(() => {});
+                            if (!silentFail) {
+                                setConnectingUI(false);
+                                showToast('Could not connect to room. Please try again.', 'error');
+                            }
+                            resolve(false);
+                        }
+                    }, silentFail ? 4500 : 12000);
+
+                    const unsubAnswer = onSnapshot(joinerDocRef, async (snap) => {
+                        if (!snap.exists()) return;
+                        const data = snap.data();
+                        if (data.rejected) {
+                            clearTimeout(connectionTimeout);
+                            unsubAnswer();
+                            pc.close();
+                            deleteDoc(joinerDocRef).catch(() => {});
+                            if (!silentFail) {
+                                setConnectingUI(false);
+                                showToast(data.reason || 'Unable to join this room.', 'error');
+                            }
+                            resolve(false);
+                            return;
+                        }
+                        if (data.answer && !pc.currentRemoteDescription) {
+                            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+                        }
+                    });
+                    state.unsubSignaling.push(unsubAnswer);
+
+                    channel.onopen = () => {
+                        connected = true;
+                        clearTimeout(connectionTimeout);
+                        unsubAnswer();
+                        deleteDoc(joinerDocRef).catch(() => {});
+                        setConnectingUI(false);
+
+                        state.hostConn = {
+                            send: (msg) => {
+                                if (channel.readyState === 'open') {
+                                    channel.send(JSON.stringify(msg));
+                                }
+                            },
+                            close: () => pc.close()
+                        };
+
+                        channel.onmessage = (e) => {
+                            try {
+                                const msg = JSON.parse(e.data);
+                                handleClientMessage(msg);
+                            } catch (err) {
+                                console.error('Bad client message:', err);
+                            }
+                        };
+
+                        channel.onclose = () => {
+                            showToast('Disconnected from host.', 'error');
+                            resetToLanding();
+                        };
+
+                        state.hostConn.send({
+                            type: 'JOIN_REQUEST',
+                            player: {
+                                id: state.myId,
+                                name: state.myName
+                            }
+                        });
+                        resolve(true);
+                    };
+                } catch (err) {
+                    console.error(err);
+                    if (!silentFail) {
+                        setConnectingUI(false);
+                        showToast('Connection failed.', 'error');
+                    }
+                    resolve(false);
+                }
+            });
+        }
+
+        function tryJoinPeerJsRoom(roomCode, joinerFp, silentFail = false) {
+            return new Promise((resolve) => {
+                if (peerInstance) {
+                    try { peerInstance.destroy(); } catch (e) {}
+                }
+                const peer = new Peer();
+                peerInstance = peer;
+
+                let connected = false;
+                const timeout = setTimeout(() => {
+                    if (!connected) {
+                        peer.destroy();
+                        if (!silentFail) {
+                            setConnectingUI(false);
+                            showToast(`Could not reach room "${roomCode}". Check the code and try again.`, 'error');
+                        }
+                        resolve(false);
+                    }
+                }, silentFail ? 4000 : 10000);
+
+                peer.on('error', () => {
+                    clearTimeout(timeout);
+                    peer.destroy();
+                    if (!silentFail) {
+                        setConnectingUI(false);
+                        showToast(`Room "${roomCode}" not found!`, 'error');
+                    }
+                    resolve(false);
+                });
+
+                peer.on('open', () => {
+                    const hostPeerId = `ballknowledge-${roomCode}`;
+                    const conn = peer.connect(hostPeerId, {
+                        reliable: true,
+                        metadata: { wifiFingerprint: joinerFp }
+                    });
+
+                    conn.on('open', () => {
+                        connected = true;
+                        clearTimeout(timeout);
+                        setConnectingUI(false);
+
+                        state.hostConn = {
+                            send: (msg) => {
+                                if (conn.open) conn.send(msg);
+                            },
+                            close: () => conn.close()
+                        };
+
+                        conn.on('data', (data) => handleClientMessage(data));
+                        conn.on('close', () => {
+                            showToast('Disconnected from host.', 'error');
+                            resetToLanding();
+                        });
+
+                        state.hostConn.send({
+                            type: 'JOIN_REQUEST',
+                            player: {
+                                id: state.myId,
+                                name: state.myName
+                            }
+                        });
+                        resolve(true);
+                    });
+                });
+            });
+        }
+
+        // --- HOST NETWORK HANDLERS ---
+        function broadcast(msg) {
+            Object.values(state.connections).forEach(conn => {
+                conn.send(msg);
+            });
+        }
+
+        function sendToPlayer(playerId, msg) {
+            if (playerId === state.myId) {
+                handleClientMessage(msg);
+            } else if (state.connections[playerId]) {
+                state.connections[playerId].send(msg);
+            }
+        }
+
+        function handleHostMessage(senderPeerId, msg) {
+            if (!state.isHost) return;
+
+            switch (msg.type) {
+                case 'JOIN_REQUEST': {
+                    if (!state.isPublicLobby && state.players.length >= 12) {
+                        sendToPlayer(senderPeerId, { type: 'ERROR', message: 'Room is full (Max 12 players).' });
+                        return;
+                    }
+                    const isGameInProgress = state.phase !== 'LOBBY';
+                    const existing = state.players.find(p => p.id === msg.player.id);
+                    if (!existing) {
+                        state.players.push({
+                            id: msg.player.id,
+                            name: msg.player.name,
+                            isHost: false,
+                            score: 0,
+                            waitingForNextRound: isGameInProgress
+                        });
+                    }
+                    syncLobbyState();
+                    if (isGameInProgress) {
+                        sendToPlayer(msg.player.id, {
+                            type: 'WAIT_FOR_NEXT_ROUND',
+                            roomCode: state.roomCode,
+                            isPublicLobby: state.isPublicLobby
+                        });
+                    }
+                    break;
+                }
+                case 'SUBMIT_ANSWER': {
+                    if (state.phase === 'ANSWER' && state.roundSubmissions[msg.playerId] === undefined) {
+                        state.roundSubmissions[msg.playerId] = msg.answer;
+                        checkRoundCompletion();
+                    }
+                    break;
+                }
+                case 'SUBMIT_BALL_VOTE': {
+                    if (state.phase === 'RATING') {
+                        const currentItem = state.ratingQueue[state.currentRatingIndex];
+                        // Author cannot rate their own response
+                        if (currentItem && msg.playerId === currentItem.authorId) {
+                            return;
+                        }
+                        const validTiers = ['COMMON', 'NEUTRAL', 'ELITE', 'UNKNOWN'];
+                        if (validTiers.includes(msg.tier)) {
+                            state.currentVotes[msg.playerId] = msg.tier;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
+        function removePlayer(peerId) {
+            const idx = state.players.findIndex(p => p.id === peerId);
+            if (idx !== -1) {
+                const leftPlayer = state.players[idx];
+                state.players.splice(idx, 1);
+                showToast(`${leftPlayer.name} left the room.`, 'warning');
+                if (state.phase === 'LOBBY') {
+                    syncLobbyState();
+                } else if (state.phase === 'ANSWER') {
+                    checkRoundCompletion();
+                }
+            }
+        }
+
+        function syncLobbyState() {
+            const payload = {
+                type: 'LOBBY_STATE',
+                roomCode: state.roomCode,
+                isPublicLobby: state.isPublicLobby,
+                publicTimeLeft: state.publicTimeLeft,
+                players: state.players,
+                settings: state.settings
+            };
+            broadcast(payload);
+            renderLobby();
+        }
+
+        // --- CLIENT NETWORK HANDLERS ---
+        function handleClientMessage(msg) {
+            switch (msg.type) {
+                case 'ERROR': {
+                    showToast(msg.message, 'error');
+                    resetToLanding();
+                    break;
+                }
+                case 'WAIT_FOR_NEXT_ROUND': {
+                    state.roomCode = msg.roomCode;
+                    state.isPublicLobby = !!msg.isPublicLobby;
+                    document.getElementById('waiting-screen-title').textContent = msg.title || 'Round in Progress';
+                    document.getElementById('waiting-screen-sub').textContent = msg.subtitle || "You'll join automatically when the next round starts.";
+                    document.getElementById('waiting-room-label').textContent = state.isPublicLobby ? 'Public Lobby' : state.roomCode;
+                    document.getElementById('status-text').textContent = state.isPublicLobby ? 'Public Lobby' : `Room ${state.roomCode}`;
+                    showView('view-waiting-round');
+                    break;
+                }
+                case 'LOBBY_STATE': {
+                    clearInterval(state.timerInterval);
+                    state.roomCode = msg.roomCode;
+                    state.isPublicLobby = !!msg.isPublicLobby;
+                    if (typeof msg.publicTimeLeft === 'number') {
+                        state.publicTimeLeft = msg.publicTimeLeft;
+                    }
+                    state.players = msg.players;
+                    state.settings = {
+                        totalRounds: TOTAL_ROUNDS,
+                        answerTime: 30,
+                        voteTime: VOTE_DISPLAY_SECONDS,
+                        ...msg.settings
+                    };
+                    state.settings.voteTime = VOTE_DISPLAY_SECONDS;
+                    if (state.isPublicLobby) {
+                        state.settings.totalRounds = TOTAL_ROUNDS;
+                    }
+                    state.phase = 'LOBBY';
+                    enterLobby();
+                    break;
+                }
+                case 'PUBLIC_COUNTDOWN_TICK': {
+                    state.publicTimeLeft = msg.timeLeft;
+                    const el = document.getElementById('lobby-public-countdown');
+                    if (el) el.textContent = `${msg.timeLeft}s`;
+                    break;
+                }
+                case 'START_ANSWER_ROUND': {
+                    startClientAnswerRound(msg);
+                    break;
+                }
+                case 'ROUND_PROGRESS': {
+                    updateSubmissionProgress(msg.submittedCount, msg.totalPlayers);
+                    break;
+                }
+                case 'START_RATING_ITEM': {
+                    startClientRatingItem(msg);
+                    break;
+                }
+                case 'SHOW_ROUND_SUMMARY': {
+                    showClientRoundSummary(msg);
+                    break;
+                }
+            }
+        }
+
+        // --- LOBBY RENDERING & CONTROLS ---
+        function enterLobby() {
+            document.getElementById('status-text').textContent = state.isPublicLobby
+                ? 'Public Lobby'
+                : `Room ${state.roomCode}`;
+            document.getElementById('lobby-room-code').textContent = state.roomCode;
+
+            const typeBadge = document.getElementById('lobby-type-badge');
+            const heading = document.getElementById('lobby-heading');
+            const codeBox = document.getElementById('lobby-code-box');
+            const copyBtn = document.getElementById('btn-copy-code');
+            const pubTimerBox = document.getElementById('lobby-public-timer-box');
+
+            if (state.isPublicLobby) {
+                typeBadge.textContent = 'Public';
+                typeBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono-code font-bold';
+                heading.textContent = 'Public Lobby';
+                codeBox.classList.add('hidden');
+                copyBtn.classList.add('hidden');
+                pubTimerBox.classList.remove('hidden');
+                document.getElementById('lobby-public-countdown').textContent = `${state.publicTimeLeft}s`;
+            } else {
+                typeBadge.textContent = 'Private';
+                typeBadge.className = 'px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-mono-code font-bold';
+                heading.textContent = 'Private Room';
+                codeBox.classList.remove('hidden');
+                copyBtn.classList.remove('hidden');
+                pubTimerBox.classList.add('hidden');
+            }
+
+            showView('view-lobby');
+            renderLobby();
+        }
+
+        function startPublicLobbyAutoTimer() {
+            if (!state.isHost || !state.isPublicLobby) return;
+            clearInterval(state.publicCountdownInterval);
+            state.publicTimeLeft = 30;
+            const countdownEl = document.getElementById('lobby-public-countdown');
+            if (countdownEl) countdownEl.textContent = '30s';
+
+            state.publicCountdownInterval = setInterval(() => {
+                if (state.phase !== 'LOBBY' || !state.isPublicLobby) {
+                    clearInterval(state.publicCountdownInterval);
+                    return;
+                }
+                if (state.players.length < 2) {
+                    state.publicTimeLeft = 30;
+                    if (countdownEl) countdownEl.textContent = '30s';
+                    broadcast({ type: 'PUBLIC_COUNTDOWN_TICK', timeLeft: 30 });
+                    return;
+                }
+                state.publicTimeLeft--;
+                if (countdownEl) countdownEl.textContent = `${state.publicTimeLeft}s`;
+                broadcast({ type: 'PUBLIC_COUNTDOWN_TICK', timeLeft: state.publicTimeLeft });
+
+                if (state.publicTimeLeft <= 0) {
+                    clearInterval(state.publicCountdownInterval);
+                    startGameHost();
+                }
+            }, 1000);
+        }
+
+        function renderLobby() {
+            const grid = document.getElementById('lobby-players-grid');
+            const countLabel = document.getElementById('lobby-player-count');
+            const roundsBadge = document.getElementById('lobby-rounds-badge');
+            const startBtn = document.getElementById('btn-start-game');
+            const waitMsg = document.getElementById('guest-waiting-msg');
+            const roundsSelect = document.getElementById('setting-rounds');
+            const answerSelect = document.getElementById('setting-answer-time');
+
+            if (state.isPublicLobby) {
+                state.settings.totalRounds = TOTAL_ROUNDS;
+            }
+            const activeRounds = Math.min(20, Math.max(1, parseInt(state.settings.totalRounds) || TOTAL_ROUNDS));
+            state.settings.totalRounds = activeRounds;
+            state.settings.voteTime = VOTE_DISPLAY_SECONDS;
+
+            countLabel.textContent = state.isPublicLobby
+                ? `${state.players.length} Players`
+                : `${state.players.length} / 12`;
+
+            if (roundsBadge) {
+                roundsBadge.textContent = `${activeRounds} Round${activeRounds === 1 ? '' : 's'}`;
+            }
+
+            roundsSelect.value = String(activeRounds);
+            answerSelect.value = state.settings.answerTime;
+
+            if (state.isPublicLobby) {
+                roundsSelect.disabled = true;
+                answerSelect.disabled = true;
+                startBtn.classList.add('hidden');
+                waitMsg.classList.remove('hidden');
+                waitMsg.textContent = state.players.length < 2
+                    ? 'Waiting for 1 more player to join...'
+                    : `Starting automatically in ${state.publicTimeLeft}s...`;
+            } else if (state.isHost) {
+                roundsSelect.disabled = false;
+                answerSelect.disabled = false;
+                startBtn.classList.remove('hidden');
+                startBtn.innerHTML = `<i class="fa-solid fa-play"></i> Start ${activeRounds}-Round Game`;
+                waitMsg.classList.add('hidden');
+                startBtn.disabled = state.players.length < 2;
+            } else {
+                roundsSelect.disabled = true;
+                answerSelect.disabled = true;
+                startBtn.classList.add('hidden');
+                waitMsg.classList.remove('hidden');
+                waitMsg.textContent = 'Waiting for host to start...';
+            }
+
+            grid.innerHTML = state.players.map(p => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/90 border ${p.id === state.myId ? 'border-emerald-400 bg-emerald-950/30' : 'border-slate-800'}">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full ${p.id === state.myId ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-cyan-400'}"></span>
+                        <div>
+                            <div class="font-mono-code font-bold text-slate-100 text-sm flex items-center gap-1.5">
+                                <span>${escapeHtml(p.name)}</span>
+                                ${p.id === state.myId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">YOU</span>' : ''}
+                            </div>
+                            <div class="text-[11px] font-mono-code font-semibold text-slate-400">
+                                ${(!state.isPublicLobby && p.isHost) ? '<span class="text-emerald-400"><i class="fa-solid fa-crown"></i> Host</span>' : 'Player'} • ${p.score || 0} pts
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function resetToLanding() {
+            clearInterval(state.timerInterval);
+            clearInterval(state.publicCountdownInterval);
+            state.unsubSignaling.forEach(unsub => {
+                try { unsub(); } catch (e) {}
+            });
+            state.unsubSignaling = [];
+
+            if (db && state.isHost && state.roomCode) {
+                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bk_rooms', state.roomCode)).catch(() => {});
+            }
+
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (e) {}
+                peerInstance = null;
+            }
+            if (state.hostConn) state.hostConn.close();
+            Object.values(state.connections).forEach(c => c.close());
+            state.connections = {};
+            state.hostConn = null;
+            state.players = [];
+            state.isHost = false;
+            state.isPublicLobby = false;
+            state.phase = 'LOBBY';
+            setConnectingUI(false);
+            document.getElementById('status-text').textContent = 'Ready';
+            showView('view-landing');
+        }
+
+        function returnToLobbyHost() {
+            clearInterval(state.timerInterval);
+            state.phase = 'LOBBY';
+            syncLobbyState();
+            enterLobby();
+            if (state.isPublicLobby) startPublicLobbyAutoTimer();
+        }
+
+        // --- 7-ROUND BALL KNOWLEDGE ORCHESTRATION (HOST) ---
+        function pickRandomCategoryHost() {
+            if (state.usedCategoryIndices.length >= CATEGORIES.length) {
+                state.usedCategoryIndices = [];
+            }
+            const available = CATEGORIES.map((_, i) => i).filter(i => !state.usedCategoryIndices.includes(i));
+            const chosenIdx = available[Math.floor(Math.random() * available.length)];
+            state.usedCategoryIndices.push(chosenIdx);
+            return CATEGORIES[chosenIdx];
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startGameHost() {
+            if (!state.isHost) return;
+            if (state.players.length < 2) {
+                showToast('Need at least 2 players to start!', 'warning');
+                return;
+            }
+
+            clearInterval(state.publicCountdownInterval);
+
+            // Reset scores & activate any waiting players for a fresh game
+            state.players.forEach(p => {
+                p.score = 0;
+                p.waitingForNextRound = false;
+            });
+
+            state.totalRounds = state.isPublicLobby
+                ? TOTAL_ROUNDS
+                : Math.min(20, Math.max(1, parseInt(state.settings.totalRounds) || TOTAL_ROUNDS));
+            state.currentRound = 1;
+            state.usedCategoryIndices = [];
+
+            beginAnswerRoundHost();
+        }
+
+        function beginAnswerRoundHost() {
+            state.players.forEach(p => {
+                p.waitingForNextRound = false;
+            });
+
+            const activePlayers = state.players.filter(p => !p.waitingForNextRound);
+            state.phase = 'ANSWER';
+            state.roundSubmissions = {};
+            state.currentCategory = pickRandomCategoryHost();
+
+            const payload = {
+                type: 'START_ANSWER_ROUND',
+                round: state.currentRound,
+                totalRounds: state.totalRounds,
+                category: state.currentCategory,
+                duration: state.settings.answerTime
+            };
+
+            broadcast(payload);
+            startClientAnswerRound(payload);
+        }
+
+        function checkRoundCompletion() {
+            const activePlayers = state.players.filter(p => !p.waitingForNextRound);
+            const submittedCount = Object.keys(state.roundSubmissions).length;
+            const totalPlayers = activePlayers.length;
+
+            broadcast({ type: 'ROUND_PROGRESS', submittedCount, totalPlayers });
+            updateSubmissionProgress(submittedCount, totalPlayers);
+
+            if (submittedCount >= totalPlayers && totalPlayers > 0) {
+                clearInterval(state.timerInterval);
+                finalizeAnswerRoundHost();
+            }
+        }
+
+        function finalizeAnswerRoundHost() {
+            const activePlayers = state.players.filter(p => !p.waitingForNextRound);
+            const entries = activePlayers.map(player => {
+                let ans = (state.roundSubmissions[player.id] || '').trim();
+                if (!ans) {
+                    const ex = state.currentCategory.examples;
+                    ans = ex[Math.floor(Math.random() * ex.length)];
+                }
+                return {
+                    authorId: player.id,
+                    authorName: player.name,
+                    answer: ans,
+                    roundPoints: 0,
+                    voteBreakdown: { COMMON: 0, NEUTRAL: 0, ELITE: 0, UNKNOWN: 0 }
+                };
+            });
+
+            // Shuffle everyone's responses before rating
+            state.ratingQueue = shuffleArray(entries);
+            state.phase = 'RATING';
+            state.currentRatingIndex = 0;
+
+            presentCurrentRatingItemHost();
+        }
+
+        function presentCurrentRatingItemHost() {
+            state.currentVotes = {};
+            const item = state.ratingQueue[state.currentRatingIndex];
+            const payload = {
+                type: 'START_RATING_ITEM',
+                round: state.currentRound,
+                totalRounds: state.totalRounds,
+                index: state.currentRatingIndex,
+                total: state.ratingQueue.length,
+                categoryName: state.currentCategory.name,
+                authorId: item.authorId,
+                authorName: item.authorName,
+                answer: item.answer,
+                duration: VOTE_DISPLAY_SECONDS
+            };
+
+            broadcast(payload);
+            startClientRatingItem(payload);
+        }
+
+        function finalizeCurrentRatingItemHost() {
+            const item = state.ratingQueue[state.currentRatingIndex];
+            if (!item) return;
+
+            let earned = 0;
+            const breakdown = { COMMON: 0, NEUTRAL: 0, ELITE: 0, UNKNOWN: 0 };
+
+            Object.values(state.currentVotes).forEach(tier => {
+                if (RATING_POINTS[tier]) {
+                    earned += RATING_POINTS[tier];
+                    breakdown[tier] = (breakdown[tier] || 0) + 1;
+                }
+            });
+
+            item.roundPoints = earned;
+            item.voteBreakdown = breakdown;
+
+            const author = state.players.find(p => p.id === item.authorId);
+            if (author) {
+                author.score = (author.score || 0) + earned;
+            }
+
+            state.currentRatingIndex++;
+            if (state.currentRatingIndex < state.ratingQueue.length) {
+                presentCurrentRatingItemHost();
+            } else {
+                finishRoundAndShowSummaryHost();
+            }
+        }
+
+        function finishRoundAndShowSummaryHost() {
+            const isFinalRound = state.currentRound >= state.totalRounds;
+            state.phase = isFinalRound ? 'FINAL_RESULTS' : 'ROUND_SUMMARY';
+
+            const summaryPayload = {
+                type: 'SHOW_ROUND_SUMMARY',
+                round: state.currentRound,
+                totalRounds: state.totalRounds,
+                isFinal: isFinalRound,
+                category: state.currentCategory,
+                entries: state.ratingQueue,
+                players: state.players,
+                nextDelaySeconds: isFinalRound ? 15 : 8
+            };
+
+            broadcast(summaryPayload);
+            showClientRoundSummary(summaryPayload);
+        }
+
+        // --- CLIENT ROUND SETUP & SUBMISSIONS ---
+        function startClientAnswerRound(msg) {
+            clearInterval(state.timerInterval);
+            state.phase = 'ANSWER';
+            state.currentRound = msg.round;
+            state.totalRounds = msg.totalRounds;
+            state.currentCategory = msg.category;
+            state.hasSubmittedCurrentRound = false;
+            state.timeLeft = msg.duration;
+
+            document.getElementById('answer-round-badge').textContent = `Round ${msg.round} / ${msg.totalRounds}`;
+            document.getElementById('answer-timer').textContent = state.timeLeft;
+            document.getElementById('category-icon').textContent = msg.category.icon;
+            document.getElementById('category-name').textContent = msg.category.name;
+            document.getElementById('category-hint').textContent = msg.category.hint;
+
+            const input = document.getElementById('answer-text-input');
+            const submitBtn = document.getElementById('btn-submit-answer');
+            const statusBox = document.getElementById('answer-submitted-status');
+
+            input.value = '';
+            input.disabled = false;
+            submitBtn.disabled = false;
+            statusBox.classList.add('hidden');
+
+            showView('view-answer');
+
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                document.getElementById('answer-timer').textContent = Math.max(0, state.timeLeft);
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    if (!state.hasSubmittedCurrentRound) {
+                        submitAnswerTurn(true);
+                    }
+                }
+            }, 1000);
+        }
+
+        function submitAnswerTurn(isAuto = false) {
+            if (state.hasSubmittedCurrentRound) return;
+            const input = document.getElementById('answer-text-input');
+            let text = input.value.trim();
+
+            if (!text) {
+                if (!isAuto) {
+                    showToast('Type a pick first!', 'warning');
+                    return;
+                }
+                const ex = state.currentCategory?.examples || ['Mystery Pick'];
+                text = ex[Math.floor(Math.random() * ex.length)];
+                input.value = text;
+            }
+
+            state.hasSubmittedCurrentRound = true;
+            input.disabled = true;
+            document.getElementById('btn-submit-answer').disabled = true;
+            document.getElementById('answer-submitted-status').classList.remove('hidden');
+
+            if (state.isHost) {
+                handleHostMessage(state.myId, {
+                    type: 'SUBMIT_ANSWER',
+                    playerId: state.myId,
+                    answer: text
+                });
+            } else if (state.hostConn) {
+                state.hostConn.send({
+                    type: 'SUBMIT_ANSWER',
+                    playerId: state.myId,
+                    answer: text
+                });
+            }
+        }
+
+        function updateSubmissionProgress(submittedCount, totalPlayers) {
+            const prog = document.getElementById('answer-progress-count');
+            if (prog) prog.textContent = `${submittedCount} / ${totalPlayers} ready`;
+        }
+
+        function startClientRatingItem(msg) {
+            clearInterval(state.timerInterval);
+            state.phase = 'RATING';
+            state.selectedVoteTier = null;
+
+            document.getElementById('rating-round-badge').textContent = `Round ${msg.round} / ${msg.totalRounds}`;
+            document.getElementById('rating-progress-badge').textContent = `Pick ${msg.index + 1} of ${msg.total}`;
+            document.getElementById('rating-category-label').textContent = msg.categoryName;
+            document.getElementById('rating-author-name').textContent = msg.authorName;
+            document.getElementById('rating-response-text').textContent = `"${msg.answer}"`;
+
+            const isMyPick = msg.authorId === state.myId;
+            const btnRow = document.getElementById('ball-rating-buttons');
+            const btns = document.querySelectorAll('.rating-card-btn');
+            const statusMsg = document.getElementById('rating-status-msg');
+            const instructionText = document.getElementById('rating-instruction-text');
+
+            btns.forEach(btn => {
+                btn.classList.remove('selected', 'opacity-40');
+                btn.disabled = isMyPick;
+            });
+
+            if (isMyPick) {
+                btnRow.classList.add('hidden');
+                instructionText.textContent = 'This is your response!';
+                statusMsg.textContent = 'Other players are rating your Ball Knowledge...';
+            } else {
+                btnRow.classList.remove('hidden');
+                instructionText.textContent = 'Rate their Ball Knowledge';
+                statusMsg.textContent = 'Tap Common, Neutral, Elite, or Unknown Ball (switch anytime before 0s)';
+            }
+
+            showView('view-rating');
+
+            let timeLeft = VOTE_DISPLAY_SECONDS;
+            const timerEl = document.getElementById('rating-timer');
+            timerEl.textContent = timeLeft;
+
+            state.timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = Math.max(0, timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    if (state.isHost) {
+                        finalizeCurrentRatingItemHost();
+                    }
+                }
+            }, 1000);
+        }
+
+        function submitBallVote(tier) {
+            if (state.phase !== 'RATING') return;
+            if (state.selectedVoteTier === tier) return;
+            state.selectedVoteTier = tier;
+
+            const labels = {
+                COMMON: '⚪ Common Ball (+100)',
+                NEUTRAL: '🔵 Neutral Ball (+250)',
+                ELITE: '👑 Elite Ball (+500)',
+                UNKNOWN: '🔮 Unknown Ball (+750)'
+            };
+
+            document.querySelectorAll('.rating-card-btn').forEach(btn => {
+                if (btn.dataset.tier === tier) {
+                    btn.classList.add('selected');
+                    btn.classList.remove('opacity-40');
+                } else {
+                    btn.classList.remove('selected');
+                    btn.classList.add('opacity-40');
+                }
+            });
+
+            document.getElementById('rating-status-msg').textContent = `Voted ${labels[tier]} — click another to change`;
+
+            if (state.isHost) {
+                handleHostMessage(state.myId, {
+                    type: 'SUBMIT_BALL_VOTE',
+                    playerId: state.myId,
+                    tier
+                });
+            } else if (state.hostConn) {
+                state.hostConn.send({
+                    type: 'SUBMIT_BALL_VOTE',
+                    playerId: state.myId,
+                    tier
+                });
+            }
+        }
+
+        function showClientRoundSummary(msg) {
+            clearInterval(state.timerInterval);
+            state.players = msg.players;
+
+            const badge = document.getElementById('results-phase-badge');
+            const title = document.getElementById('results-main-title');
+            const countdownPill = document.getElementById('results-countdown-pill');
+            const winnerBanner = document.getElementById('final-winner-banner');
+            const finalFooter = document.getElementById('final-results-footer');
+            const responsesHeading = document.getElementById('round-responses-heading');
+
+            const sortedPlayers = [...state.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+
+            if (msg.isFinal) {
+                badge.textContent = `Final Results • ${msg.totalRounds} Rounds Complete`;
+                title.textContent = 'Game Over!';
+                winnerBanner.classList.remove('hidden');
+                finalFooter.classList.remove('hidden');
+                responsesHeading.textContent = `Round ${msg.round} Picks (${msg.category.name})`;
+
+                const champ = sortedPlayers[0];
+                if (champ) {
+                    document.getElementById('winner-name-display').textContent = champ.name;
+                    document.getElementById('winner-score-display').textContent = `${champ.score || 0} pts`;
+                }
+            } else {
+                badge.textContent = `Round ${msg.round} / ${msg.totalRounds} Complete`;
+                title.textContent = 'Round Breakdown';
+                winnerBanner.classList.add('hidden');
+                finalFooter.classList.add('hidden');
+                responsesHeading.textContent = `${msg.category.icon} ${msg.category.name} — Picks & Ratings`;
+            }
+
+            // Render Leaderboard
+            const scoreboardEl = document.getElementById('results-scoreboard');
+            scoreboardEl.innerHTML = sortedPlayers.map((p, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return `
+                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${idx === 0 ? 'bg-emerald-950/50 border-emerald-400/50' : 'bg-slate-900/90 border-slate-800'}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-mono-code font-bold text-sm w-6 text-center text-emerald-300">${medal}</span>
+                            <span class="font-mono-code font-bold text-slate-100 text-sm">${escapeHtml(p.name)}</span>
+                            ${p.id === state.myId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">YOU</span>' : ''}
+                        </div>
+                        <span class="font-mono-code font-bold text-emerald-400 text-sm">${p.score || 0} pts</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Round Picks & Vote Breakdown
+            const responsesEl = document.getElementById('round-responses-list');
+            responsesEl.innerHTML = (msg.entries || []).map(entry => {
+                const b = entry.voteBreakdown || { COMMON: 0, NEUTRAL: 0, ELITE: 0, UNKNOWN: 0 };
+                return `
+                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                            <div>
+                                <div class="text-xs font-mono-code font-bold text-slate-400">${escapeHtml(entry.authorName)}</div>
+                                <div class="font-display font-bold text-white text-sm">"${escapeHtml(entry.answer)}"</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] font-mono-code font-bold flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">⚪ ${b.COMMON}</span>
+                            <span class="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300">🔵 ${b.NEUTRAL}</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300">👑 ${b.ELITE}</span>
+                            <span class="px-2 py-0.5 rounded bg-purple-950/60 border border-purple-500/40 text-purple-300">🔮 ${b.UNKNOWN || 0}</span>
+                            <span class="ml-1 px-2 py-0.5 rounded bg-emerald-500 text-slate-950">+${entry.roundPoints}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            showView('view-results');
+
+            let waitLeft = msg.nextDelaySeconds || 8;
+            countdownPill.textContent = msg.isFinal ? `Lobby in ${waitLeft}s...` : `Next round in ${waitLeft}s...`;
+
+            state.timerInterval = setInterval(() => {
+                waitLeft--;
+                const clamped = Math.max(0, waitLeft);
+                countdownPill.textContent = msg.isFinal ? `Lobby in ${clamped}s...` : `Next round in ${clamped}s...`;
+
+                if (waitLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    if (state.isHost) {
+                        if (msg.isFinal) {
+                            returnToLobbyHost();
+                        } else {
+                            state.currentRound++;
+                            beginAnswerRoundHost();
+                        }
+                    }
+                }
+            }, 1000);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- INITIALIZATION & EVENT LISTENERS ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedProfile();
+            startNetworkPresenceTracker();
+
+            document.getElementById('player-name').addEventListener('change', (e) => {
+                const val = e.target.value.trim();
+                if (val) saveProfile(val);
+            });
+
+            document.getElementById('btn-join-public').addEventListener('click', joinOrHostPublicLobby);
+            document.getElementById('btn-create-room').addEventListener('click', createRoom);
+            document.getElementById('btn-join-room').addEventListener('click', joinRoom);
+            document.getElementById('btn-leave-lobby').addEventListener('click', resetToLanding);
+            document.getElementById('btn-leave-waiting').addEventListener('click', resetToLanding);
+
+            document.querySelectorAll('.rating-card-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tier = btn.dataset.tier;
+                    submitBallVote(tier);
+                });
+            });
+
+            document.getElementById('btn-copy-code').addEventListener('click', () => {
+                const tempInput = document.createElement('input');
+                tempInput.value = state.roomCode;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast(`Room code ${state.roomCode} copied!`, 'success');
+            });
+
+            document.getElementById('setting-rounds').addEventListener('change', (e) => {
+                if (!state.isHost || state.isPublicLobby) return;
+                state.settings.totalRounds = Math.min(20, Math.max(1, parseInt(e.target.value) || TOTAL_ROUNDS));
+                syncLobbyState();
+            });
+
+            document.getElementById('setting-answer-time').addEventListener('change', (e) => {
+                if (!state.isHost || state.isPublicLobby) return;
+                state.settings.answerTime = parseInt(e.target.value);
+                syncLobbyState();
+            });
+
+            document.getElementById('btn-start-game').addEventListener('click', startGameHost);
+
+            document.getElementById('btn-random-answer').addEventListener('click', () => {
+                const examples = state.currentCategory?.examples || ['Outer Wilds'];
+                const rand = examples[Math.floor(Math.random() * examples.length)];
+                document.getElementById('answer-text-input').value = rand;
+            });
+
+            document.getElementById('btn-submit-answer').addEventListener('click', () => submitAnswerTurn(false));
+            document.getElementById('answer-text-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') submitAnswerTurn(false);
+            });
+
+            document.getElementById('btn-back-to-lobby').addEventListener('click', () => {
+                if (state.isHost) {
+                    returnToLobbyHost();
+                } else {
+                    showToast('Returning to lobby shortly...', 'info');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
