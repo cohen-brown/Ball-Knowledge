@@ -163,6 +163,13 @@
                 </div>
             </div>
 
+            <!-- Shared Network Custom Categories Button -->
+            <button id="btn-open-custom-cats-landing" class="mt-3 w-full py-2.5 px-4 rounded-2xl bg-slate-950/90 hover:bg-slate-900 border border-emerald-500/30 text-emerald-300 font-mono-code font-bold text-xs flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-folder-plus text-emerald-400"></i>
+                <span>Custom Categories</span>
+                <span id="landing-custom-cat-count" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px]">0</span>
+            </button>
+
             <!-- Connection Status Indicator -->
             <div id="connection-spinner" class="hidden mt-4 p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-mono-code font-medium flex items-center justify-center gap-2">
                 <i class="fa-solid fa-circle-notch fa-spin text-emerald-400"></i>
@@ -266,6 +273,11 @@
                         <button id="btn-start-game" class="hidden btn-3d w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-base flex items-center justify-center gap-2">
                             <i class="fa-solid fa-play"></i> Start Game
                         </button>
+                        <button id="btn-open-custom-cats-lobby" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/35 text-emerald-300 font-mono-code font-bold text-xs flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-folder-plus text-emerald-400"></i>
+                            <span>Custom Categories</span>
+                            <span id="lobby-custom-cat-count" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">0</span>
+                        </button>
                         <div id="guest-waiting-msg" class="hidden text-center py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 font-semibold text-xs">
                             Waiting for host...
                         </div>
@@ -276,6 +288,55 @@
                 </div>
             </div>
         </section>
+
+        <!-- CUSTOM CATEGORIES MODAL (Shared Across Everyone on the Same Network) -->
+        <div id="custom-categories-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+            <div class="glass-card rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[88vh] flex flex-col">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div>
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-folder-plus text-emerald-400"></i>
+                            <span>Network Categories</span>
+                        </h3>
+                        <p class="text-[11px] font-mono-code text-slate-400 mt-0.5">Saved for everyone on your current network</p>
+                    </div>
+                    <button id="btn-close-custom-cats" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Add New Category Form -->
+                <div class="mt-4 bg-slate-950/80 p-3.5 rounded-2xl border border-emerald-500/30 space-y-2.5">
+                    <div class="flex gap-2">
+                        <input type="text" id="custom-cat-icon" maxlength="8" placeholder="🎯" title="Paste an emoji"
+                            class="w-16 px-2 py-2 rounded-xl border border-slate-700 focus:border-emerald-400 focus:outline-none text-center text-lg text-white placeholder-slate-600 bg-slate-900">
+                        <input type="text" id="custom-cat-name" maxlength="36" placeholder="Category name (e.g. Cartoon Villain)" 
+                            class="flex-1 px-3 py-2 rounded-xl border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono-code text-sm text-emerald-300 placeholder-slate-600 bg-slate-900">
+                    </div>
+
+                    <input type="text" id="custom-cat-hint" maxlength="80" placeholder="Optional prompt hint (e.g. Name a classic villain)" 
+                        class="w-full px-3 py-2 rounded-xl border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs text-slate-200 placeholder-slate-600 bg-slate-900">
+
+                    <input type="text" id="custom-cat-example" maxlength="45" placeholder="Optional fallback pick if someone runs out of time" 
+                        class="w-full px-3 py-2 rounded-xl border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs text-slate-200 placeholder-slate-600 bg-slate-900">
+
+                    <button id="btn-save-custom-cat" class="btn-3d w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Save Category for Network
+                    </button>
+                </div>
+
+                <!-- Saved Network Categories List -->
+                <div class="mt-4 flex-1 overflow-y-auto custom-scrollbar pr-1">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-mono-code font-bold uppercase text-slate-400">Saved Custom Categories</span>
+                        <span id="modal-custom-cat-total" class="text-[11px] font-mono-code text-emerald-400 font-bold">0 saved</span>
+                    </div>
+                    <div id="custom-categories-list" class="space-y-2">
+                        <!-- Custom categories injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- VIEW 3: CATEGORY ANSWER PHASE -->
         <section id="view-answer" class="hidden glass-card rounded-3xl p-5 sm:p-7 max-w-xl mx-auto">
@@ -463,7 +524,10 @@
         let peerInstance = null;
         let presenceHeartbeatInterval = null;
         let unsubPresence = null;
+        let unsubCustomCategories = null;
+        let networkKey = null;
         let networkOnlineCount = 1;
+        let customCategories = [];
 
         if (firebaseConfig) {
             const fbApp = initializeApp(firebaseConfig);
@@ -540,7 +604,6 @@
         // --- GAME CONSTANTS & CATEGORIES ---
         const TOTAL_ROUNDS = 7;
         const VOTE_DISPLAY_SECONDS = 10;
-
         const RATING_POINTS = {
             COMMON: 100,
             NEUTRAL: 250,
@@ -549,46 +612,46 @@
         };
 
         const CATEGORIES = [
-            { name: 'Video Game', icon: '🎮', hint: 'Name a specific game that shows elite gaming knowledge.', examples: ['Outer Wilds', 'Chrono Trigger', 'Hollow Knight', 'Disco Elysium', 'Shadow of the Colossus'] },
-            { name: 'Song / Track', icon: '🎵', hint: 'Drop a specific song that proves immaculate music taste.', examples: ['Nights - Frank Ocean', 'Let It Happen - Tame Impala', '90210 - Travis Scott', 'Runaway - Kanye West', 'Chamber of Reflection'] },
-            { name: 'Animal', icon: '🦎', hint: 'Name a specific creature from the animal kingdom.', examples: ['Mantis Shrimp', 'Snow Leopard', 'Shoebill Stork', 'Axolotl', 'Pangolin'] },
-            { name: 'Movie', icon: '🎬', hint: 'Name a specific film that certifies true cinema knowledge.', examples: ['Whiplash', 'Parasite', 'Into the Spider-Verse', 'No Country for Old Men', 'Blade Runner 2049'] },
-            { name: 'Snack or Food', icon: '🍜', hint: 'Name a specific dish, snack, or treat.', examples: ['Birria Tacos', 'Tonkotsu Ramen', 'Mango Sticky Rice', 'Takis Fuego', 'Banh Mi'] },
-            { name: 'Athlete', icon: '🏆', hint: 'Name a specific sports legend or underrated hooper/player.', examples: ['Allen Iverson', 'Ronaldinho', 'Nikola Jokic', 'Shohei Ohtani', 'Thierry Henry'] },
-            { name: 'TV Show / Anime', icon: '📺', hint: 'Name a specific series worth binging.', examples: ['Severance', 'Attack on Titan', 'Breaking Bad', 'Avatar: The Last Airbender', 'True Detective S1'] },
-            { name: 'Fictional Character', icon: '🦸', hint: 'Name an iconic or deep-cut character.', examples: ['Uncle Iroh', 'Spider-Man 2099', 'Zuko', 'Darth Vader', 'Gojo Satoru'] },
-            { name: 'Music Album', icon: '💿', hint: 'Name a classic or underrated album front-to-back.', examples: ['Blonde', 'Good Kid, M.A.A.D City', 'Random Access Memories', 'IGOR', 'Currents'] },
-            { name: 'Historical Figure', icon: '🏛️', hint: 'Name a real person from history.', examples: ['Nikola Tesla', 'Mansa Musa', 'Leonardo da Vinci', 'Cleopatra', 'Miyamoto Musashi'] },
-            { name: 'Mythological Creature', icon: '🐉', hint: 'Name a beast or entity from mythology or folklore.', examples: ['Phoenix', 'Kitsune', 'Cerberus', 'Leviathan', 'Wendigo'] },
-            { name: 'Board or Card Game', icon: '🎲', hint: 'Name a tabletop, card, or party game.', examples: ['Catan', 'UNO No Mercy', 'Codenames', 'Chess', 'Coup'] },
-            { name: 'City or Destination', icon: '🌍', hint: 'Name a specific city or place around the world.', examples: ['Kyoto', 'Reykjavik', 'Barcelona', 'Seoul', 'Istanbul'] },
-            { name: 'Superpower', icon: '⚡', hint: 'Name a specific superpower or ability.', examples: ['Time Manipulation', 'Teleportation', 'Gravity Control', 'Telekinesis', 'Shape-shifting'] },
-            { name: 'Musical Instrument', icon: '🎷', hint: 'Name a specific instrument.', examples: ['Tenor Saxophone', 'Electric Bass', 'Synthesizer', 'Cello', 'Kalimba'] },
-            { name: 'Cartoon / Animated Movie', icon: '🎨', hint: 'Name a classic or underrated animated film.', examples: ['Ratatouille', 'Treasure Planet', 'The Iron Giant', 'Fantastic Mr. Fox', 'Spirited Away'] },
-            { name: 'Sneaker or Shoe', icon: '👟', hint: 'Name a specific sneaker silhouette or colorway.', examples: ['Jordan 4 Bred', 'New Balance 990v5', 'ASICS Gel-Kayano 14', 'Air Max 95 Neon', 'Salomon XT-6'] },
-            { name: 'Drink / Beverage', icon: '🧋', hint: 'Name a specific drink, soda, tea, or refreshment.', examples: ['Horchata', 'Thai Iced Tea', 'Baja Blast', 'Matcha Latte', 'Jarritos Mandarin'] },
-            { name: 'Historical Event', icon: '📜', hint: 'Name a notable moment or era in world history.', examples: ['Space Race', 'Renaissance', 'Fall of Constantinople', 'Apollo 11 Moon Landing', 'Bronze Age'] },
-            { name: 'Car or Vehicle', icon: '🏎️', hint: 'Name an iconic car, bike, or ride.', examples: ['Nissan Skyline GT-R R34', 'Porsche 911 GT3', 'Mazda RX-7', 'Honda NSX', 'Toyota Supra MK4'] },
-            { name: 'Comic Book / Manga', icon: '📖', hint: 'Name a standout manga series, comic run, or graphic novel.', examples: ['Berserk', 'Vagabond', 'Watchmen', 'Chainsaw Man', 'All-Star Superman'] },
-            { name: 'Video Game Boss', icon: '👹', hint: 'Name an unforgettable boss fight from any video game.', examples: ['Malenia', 'Sans', 'Vergil', 'Bowser', 'Orphan of Kos'] },
-            { name: 'Music Producer / Beatmaker', icon: '🎛️', hint: 'Name a legendary or underground producer behind classic tracks.', examples: ['J Dilla', 'Metro Boomin', 'Pharrell Williams', 'Madlib', 'Kaytranada'] },
-            { name: 'Meme or Internet Moment', icon: '💻', hint: 'Name an all-time classic internet video, meme, or viral moment.', examples: ['Leeroy Jenkins', 'Nyan Cat', 'Charlie Bit My Finger', 'Wii Shop Channel Theme', 'Doge'] },
-            { name: 'Candy or Dessert', icon: '🍰', hint: 'Name a top-tier candy bar, pastry, or sweet treat.', examples: ['Tiramisu', 'Sour Patch Kids', 'Churros', 'Crème Brûlée', 'Reese’s Peanut Butter Cups'] },
-            { name: 'Book or Novel', icon: '📚', hint: 'Name a great fiction or non-fiction book.', examples: ['Dune', '1984', 'The Hobbit', 'Project Hail Mary', 'Crime and Punishment'] },
-            { name: 'Space Object or Phenomenon', icon: '🪐', hint: 'Name a planet, moon, nebula, or cosmic event.', examples: ['Saturn’s Rings', 'Supernova', 'Pillars of Creation', 'Europa', 'Halley’s Comet'] },
-            { name: 'Dinosaur or Prehistoric Beast', icon: '🦖', hint: 'Name a specific dinosaur or ancient creature.', examples: ['Spinosaurus', 'Ankylosaurus', 'Triceratops', 'Megalodon', 'Quetzalcoatlus'] },
-            { name: 'Clothing Brand or Streetwear', icon: '🧥', hint: 'Name an iconic fashion label, streetwear brand, or archive piece.', examples: ['Stüssy', 'Carhartt WIP', 'Arc’teryx', 'Supreme', 'Maison Margiela'] },
-            { name: 'Soundtrack / Game Score', icon: '🎼', hint: 'Name a movie, anime, or game OST that goes hard.', examples: ['Interstellar OST', 'Minecraft Volume Alpha', 'Undertale OST', 'Cowboy Bebop OST', 'Persona 5 OST'] },
-            { name: 'Fast Food Menu Item', icon: '🍔', hint: 'Name a specific item from a fast-food or drive-thru menu.', examples: ['Crunchwrap Supreme', 'Popeyes Spicy Chicken Sandwich', 'Animal Style Fries', 'McGriddle', 'Baja Blast Freeze'] },
-            { name: 'Plant, Tree, or Flower', icon: '🌿', hint: 'Name a specific species of plant, tree, or flower.', examples: ['Venus Flytrap', 'Cherry Blossom', 'Giant Sequoia', 'Bird of Paradise', 'Bonsai Maple'] },
-            { name: 'Toy or Childhood Nostalgia', icon: '🪀', hint: 'Name a classic toy, gadget, or childhood throwback.', examples: ['Beyblade', 'Tamagotchi', 'Hot Wheels', 'Bionicle', 'Nintendo DS Lite'] },
-            { name: 'Sports Moment or Play', icon: '🏟️', hint: 'Name a legendary play, game, or championship moment.', examples: ['The Block (2016 Finals)', 'Minneapolis Miracle', 'Aguero 93:20', 'Helmet Catch', 'Flu Game'] },
-            { name: 'Holiday or Festival', icon: '🎆', hint: 'Name a celebration, cultural festival, or holiday.', examples: ['Diwali', 'Lunar New Year', 'Día de los Muertos', 'Halloween', 'Oktoberfest'] },
-            { name: 'Sci-Fi or Fantasy Weapon', icon: '⚔️', hint: 'Name a famous weapon or artifact from fiction.', examples: ['Lightsaber', 'Master Sword', 'Mjolnir', 'Energy Sword', 'Keyblade'] },
-            { name: 'YouTuber or Streamer', icon: '🎥', hint: 'Name a creator, streamer, or classic channel.', examples: ['Markiplier', 'CoryxKenshin', 'MKBHD', 'Jerma985', 'VSauce'] },
-            { name: 'Fruit or Vegetable', icon: '🥭', hint: 'Name a specific fruit, berry, or veggie.', examples: ['Lychee', 'Honeycrisp Apple', 'Dragon Fruit', 'Plantain', 'Pomegranate'] },
-            { name: 'Boardwalk / Arcade Game', icon: '🕹️', hint: 'Name a classic arcade cabinet or carnival game.', examples: ['Dance Dance Revolution', 'Time Crisis', 'Street Fighter II', 'Skee-Ball', 'Pac-Man'] },
-            { name: 'Architecture or Landmark', icon: '🗼', hint: 'Name a famous building, monument, or wonder.', examples: ['Sagrada Família', 'Machu Picchu', 'Colosseum', 'Petra', 'Tokyo Tower'] }
+            { name: 'Video Game', icon: '🎮', hint: 'Name a specific video game title.', examples: ['Outer Wilds', 'Chrono Trigger', 'Hollow Knight', 'Disco Elysium'] },
+            { name: 'Song / Track', icon: '🎵', hint: 'Name a specific song title.', examples: ['Runaway', 'Bohemian Rhapsody', 'Nights', 'Mr. Brightside'] },
+            { name: 'Animal', icon: '🦊', hint: 'Name a specific species or creature.', examples: ['Mantis Shrimp', 'Snow Leopard', 'Axolotl', 'Peregrine Falcon'] },
+            { name: 'Movie', icon: '🎬', hint: 'Name a specific film title.', examples: ['Whiplash', 'Parasite', 'Spirited Away', 'The Prestige'] },
+            { name: 'TV Show / Series', icon: '📺', hint: 'Name a specific television or streaming series.', examples: ['Severance', 'Breaking Bad', 'Avatar: The Last Airbender', 'Dark'] },
+            { name: 'Athlete', icon: '🏆', hint: 'Name a specific athlete from any sport.', examples: ['Ronaldinho', 'Shohei Ohtani', 'Serena Williams', 'Nikola Jokic'] },
+            { name: 'Food or Dish', icon: '🍜', hint: 'Name a specific dish, meal, or snack.', examples: ['Tonkotsu Ramen', 'Birria Tacos', 'Tiramisu', 'Poutine'] },
+            { name: 'Music Album', icon: '💿', hint: 'Name a specific studio album or mixtape.', examples: ['Blonde', 'Random Access Memories', 'To Pimp a Butterfly', 'In Rainbows'] },
+            { name: 'Anime / Manga', icon: '⛩️', hint: 'Name a specific anime or manga series.', examples: ['Hunter x Hunter', 'Monster', 'Cowboy Bebop', 'Vinland Saga'] },
+            { name: 'Book / Novel', icon: '📚', hint: 'Name a specific book or novel.', examples: ['Dune', 'The Name of the Wind', '1984', 'Project Hail Mary'] },
+            { name: 'Fictional Character', icon: '🦸', hint: 'Name a specific character from any story.', examples: ['Uncle Iroh', 'Arthur Morgan', 'Guts', 'Saul Goodman'] },
+            { name: 'Historical Figure', icon: '🏛️', hint: 'Name a real person from history.', examples: ['Nikola Tesla', 'Cleopatra', 'Leonardo da Vinci', 'Genghis Khan'] },
+            { name: 'City or Landmark', icon: '🗺️', hint: 'Name a specific city or famous landmark.', examples: ['Kyoto', 'Reykjavik', 'Machu Picchu', 'Istanbul'] },
+            { name: 'Musical Instrument', icon: '🎸', hint: 'Name a specific instrument.', examples: ['Theremin', 'Hurdy-Gurdy', 'Kalimba', 'Bass Clarinet'] },
+            { name: 'Board or Card Game', icon: '🎲', hint: 'Name a specific tabletop or card game.', examples: ['Catan', 'Magic: The Gathering', 'Codenames', 'Root'] },
+            { name: 'Car or Vehicle', icon: '🏎️', hint: 'Name a specific car model or vehicle.', examples: ['Mazda RX-7', 'DeLorean DMC-12', 'Porsche 911 GT3', 'Honda NSX'] },
+            { name: 'Drink / Beverage', icon: '🧋', hint: 'Name a specific drink or beverage.', examples: ['Horchata', 'Matcha Latte', 'Thai Iced Tea', 'Root Beer Float'] },
+            { name: 'Mythological Creature', icon: '🐉', hint: 'Name a creature from myth or folklore.', examples: ['Kitsune', 'Phoenix', 'Minotaur', 'Leviathan'] },
+            { name: 'Candy or Dessert', icon: '🍰', hint: 'Name a specific sweet treat or candy.', examples: ['Crème Brûlée', 'Mochi Ice Cream', 'Baklava', 'Sour Patch Kids'] },
+            { name: 'Space Object', icon: '🪐', hint: 'Name a planet, moon, star, or nebula.', examples: ['Titan', 'Andromeda Galaxy', 'Betelgeuse', 'Europa'] },
+            { name: 'Comic Book / Graphic Novel', icon: '💥', hint: 'Name a specific comic or graphic novel.', examples: ['Watchmen', 'Sandman', 'Invincible', 'Saga'] },
+            { name: 'Video Game Boss', icon: '⚔️', hint: 'Name a memorable boss from a video game.', examples: ['Malenia', 'Sans', 'Sephiroth', 'GLaDOS'] },
+            { name: 'Music Producer / DJ', icon: '🎛️', hint: 'Name a specific music producer or DJ.', examples: ['J Dilla', 'Nujabes', 'Kaytranada', 'Aphex Twin'] },
+            { name: 'Meme or Internet Moment', icon: '💻', hint: 'Name a classic internet meme or viral moment.', examples: ['Leeroy Jenkins', 'Nyan Cat', 'Rickroll', 'Doge'] },
+            { name: 'Fast Food Menu Item', icon: '🍔', hint: 'Name a specific item from a fast food spot.', examples: ['McFlurry', 'Baja Blast', 'Crunchwrap Supreme', 'Animal Style Fries'] },
+            { name: 'Sci-Fi or Fantasy Weapon', icon: '🗡️', hint: 'Name an iconic weapon from fiction.', examples: ['Lightsaber', 'Master Sword', 'Mjolnir', 'Portal Gun'] },
+            { name: 'Sports Moment', icon: '🏟️', hint: 'Name an unforgettable moment in sports.', examples: ['The Flu Game', 'Leicester City 2016', 'Miracle on Ice', '28-3 Comeback'] },
+            { name: 'Podcast or YouTube Series', icon: '🎙️', hint: 'Name a specific podcast or online show.', examples: ['Hot Ones', 'Good Mythical Morning', 'Critical Role', 'Trash Taste'] },
+            { name: 'Sneaker / Shoe Model', icon: '👟', hint: 'Name a specific shoe or sneaker silhouette.', examples: ['Air Jordan 1', 'Nike Dunk Low', 'Adidas Samba', 'New Balance 990'] },
+            { name: 'Cartoon Series', icon: '🎨', hint: 'Name an animated cartoon show.', examples: ['Gravity Falls', 'Adventure Time', 'Regular Show', 'Over the Garden Wall'] },
+            { name: 'Dinosaur / Prehistoric Beast', icon: '🦖', hint: 'Name a prehistoric creature.', examples: ['Ankylosaurus', 'Spinosaurus', 'Quetzalcoatlus', 'Therizinosaurus'] },
+            { name: 'Fruit or Vegetable', icon: '🥭', hint: 'Name a specific fruit, berry, or veggie.', examples: ['Lychee', 'Dragon Fruit', 'Romanesco Broccoli', 'Mangosteen'] },
+            { name: 'Dog or Cat Breed', icon: '🐕', hint: 'Name a specific dog or cat breed.', examples: ['Shiba Inu', 'Maine Coon', 'Borzoi', 'Scottish Fold'] },
+            { name: 'Superpower', icon: '⚡', hint: 'Name a specific superpower or ability.', examples: ['Telekinesis', 'Time Manipulation', 'Shapeshifting', 'Shadow Manipulation'] },
+            { name: 'Hobby or Niche Skill', icon: '🧶', hint: 'Name a cool hobby or skill.', examples: ['Lockpicking', 'Origami', 'Speedcubing', 'Astrophotography'] },
+            { name: 'App or Website', icon: '📱', hint: 'Name a specific app, tool, or website.', examples: ['Letterboxd', 'Shazam', 'Wayback Machine', 'Discogs'] },
+            { name: 'Movie Director', icon: '🎥', hint: 'Name a specific film director.', examples: ['Denis Villeneuve', 'Hayao Miyazaki', 'Christopher Nolan', 'Bong Joon-ho'] },
+            { name: 'Phobia / Fear', icon: '🕷️', hint: 'Name a specific phobia or fear.', examples: ['Thalassophobia', 'Trypophobia', 'Acrophobia', 'Submechanophobia'] },
+            { name: 'Holiday or Festival', icon: '🎆', hint: 'Name a holiday or cultural festival.', examples: ['Diwali', 'Día de los Muertos', 'Lunar New Year', 'Oktoberfest'] },
+            { name: 'Scientific Discovery / Theory', icon: '🔬', hint: 'Name a scientific concept, law, or discovery.', examples: ['General Relativity', 'CRISPR', 'Plate Tectonics', 'Schrödinger’s Cat'] }
         ];
 
         const state = {
@@ -610,7 +673,7 @@
             phase: 'LOBBY',
             currentRound: 0,
             totalRounds: TOTAL_ROUNDS,
-            usedCategoryIndices: [],
+            usedCategoryKeys: [],
             currentCategory: null,
             roundSubmissions: {},
             ratingQueue: [],
@@ -628,10 +691,10 @@
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const colors = {
-                info: 'bg-slate-950 border-cyan-400 text-cyan-200',
-                success: 'bg-slate-950 border-emerald-400 text-emerald-200',
-                warning: 'bg-slate-950 border-amber-400 text-amber-200',
-                error: 'bg-slate-950 border-rose-500 text-rose-200'
+                info: 'bg-slate-900 border-emerald-500/50 text-emerald-300',
+                success: 'bg-emerald-950 border-emerald-400 text-emerald-200',
+                warning: 'bg-amber-950 border-amber-400 text-amber-200',
+                error: 'bg-rose-950 border-rose-400 text-rose-200'
             };
             const icons = {
                 info: 'fa-circle-info',
@@ -640,21 +703,23 @@
                 error: 'fa-circle-xmark'
             };
             const toast = document.createElement('div');
-            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl text-sm font-semibold transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-lg"></i><span>${message}</span>`;
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl text-sm font-mono-code font-semibold transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-lg"></i><span>${escapeHtml(message)}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateY(-10px)';
                 setTimeout(() => toast.remove(), 300);
-            }, 4000);
+            }, 3800);
         }
 
         function showView(viewId) {
             ['view-landing', 'view-lobby', 'view-answer', 'view-waiting-round', 'view-rating', 'view-results'].forEach(id => {
-                document.getElementById(id).classList.add('hidden');
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
             });
-            document.getElementById(viewId).classList.remove('hidden');
+            const target = document.getElementById(viewId);
+            if (target) target.classList.remove('hidden');
         }
 
         function setConnectingUI(isLoading, text = 'Connecting...') {
@@ -678,7 +743,7 @@
             }
         }
 
-        // --- LOCAL P2P & ROOM DISCOVERY HELPERS ---
+        // --- LOCAL NETWORK & WEBRTC HELPERS ---
         const RTC_CONFIG = {
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
@@ -767,7 +832,7 @@
                 hash = ((hash << 5) - hash) + key.charCodeAt(i);
                 hash |= 0;
             }
-            return 'BK_' + Math.abs(hash).toString(36).toUpperCase().slice(0, 6);
+            return 'PUB_' + Math.abs(hash).toString(36).toUpperCase().slice(0, 6);
         }
 
         async function probeLocalWifiFingerprint() {
@@ -781,21 +846,164 @@
             return fp;
         }
 
-        // --- NEARBY PLAYERS TRACKER ---
+        // --- NEARBY PLAYERS & SHARED NETWORK CATEGORIES TRACKER ---
         function updateOnlinePlayersUI(count) {
             networkOnlineCount = Math.max(1, count);
             const el = document.getElementById('lobby-online-count-num');
             if (el) el.textContent = networkOnlineCount;
         }
 
+        function updateCustomCategoriesUI() {
+            const count = customCategories.length;
+            const landingBadge = document.getElementById('landing-custom-cat-count');
+            const lobbyBadge = document.getElementById('lobby-custom-cat-count');
+            const modalTotal = document.getElementById('modal-custom-cat-total');
+            const listEl = document.getElementById('custom-categories-list');
+
+            if (landingBadge) landingBadge.textContent = count;
+            if (lobbyBadge) lobbyBadge.textContent = count;
+            if (modalTotal) modalTotal.textContent = `${count} saved`;
+
+            if (!listEl) return;
+            if (count === 0) {
+                listEl.innerHTML = `
+                    <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 text-center text-xs font-mono-code text-slate-500">
+                        No custom categories on this network yet. Add one above!
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = customCategories.map(cat => `
+                <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-xl shrink-0">${escapeHtml(cat.icon || '🎯')}</span>
+                        <div class="min-w-0">
+                            <div class="font-mono-code font-bold text-emerald-300 text-sm truncate">${escapeHtml(cat.name)}</div>
+                            <div class="text-[11px] text-slate-400 truncate">${escapeHtml(cat.hint || 'Custom network category')}</div>
+                            <div class="text-[10px] font-mono-code text-slate-500 mt-0.5">Added by ${escapeHtml(cat.createdBy || 'Player')}</div>
+                        </div>
+                    </div>
+                    <button type="button" data-cat-id="${escapeHtml(cat.id)}" class="btn-delete-custom-cat px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 text-xs shrink-0" title="Remove Category">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            listEl.querySelectorAll('.btn-delete-custom-cat').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    deleteCustomCategory(btn.dataset.catId);
+                });
+            });
+        }
+
+        async function saveNewCustomCategory() {
+            const nameEl = document.getElementById('custom-cat-name');
+            const iconEl = document.getElementById('custom-cat-icon');
+            const hintEl = document.getElementById('custom-cat-hint');
+            const exampleEl = document.getElementById('custom-cat-example');
+
+            const name = nameEl.value.trim();
+            if (!name) {
+                showToast('Enter a category name first!', 'warning');
+                return;
+            }
+
+            const rawIcon = iconEl.value.trim();
+            if (!rawIcon) {
+                showToast('Paste an emoji icon first!', 'warning');
+                iconEl.focus();
+                return;
+            }
+
+            // Ensure an actual emoji / pictograph was pasted rather than regular letters/numbers
+            const hasEmoji = /\p{Extended_Pictographic}/u.test(rawIcon);
+            if (!hasEmoji) {
+                showToast('Please paste a valid emoji for the icon!', 'warning');
+                iconEl.focus();
+                return;
+            }
+
+            // Extract just the first pasted emoji cluster
+            let icon = rawIcon;
+            if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+                const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+                const firstSeg = Array.from(segmenter.segment(rawIcon))[0];
+                if (firstSeg) icon = firstSeg.segment;
+            }
+
+            const normalizedName = name.replace(/\s+/g, ' ').toLowerCase();
+            const duplicate = customCategories.some(c => c.name.replace(/\s+/g, ' ').trim().toLowerCase() === normalizedName) ||
+                              CATEGORIES.some(c => c.name.replace(/\s+/g, ' ').trim().toLowerCase() === normalizedName);
+            if (duplicate) {
+                showToast(`"${name}" already exists!`, 'error');
+                nameEl.focus();
+                return;
+            }
+
+            const hint = hintEl.value.trim() || `Name a specific pick from "${name}".`;
+            const example = exampleEl.value.trim() || name;
+            const author = document.getElementById('player-name').value.trim() || state.myName || 'Player';
+            const catId = 'cat_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+
+            const newCat = {
+                id: catId,
+                name: name.replace(/\s+/g, ' '),
+                icon,
+                hint,
+                examples: [example],
+                createdBy: author,
+                createdAt: Date.now()
+            };
+
+            try {
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user && networkKey) {
+                    const catsCol = collection(db, 'artifacts', appId, 'public', 'data', `bk_categories_${networkKey}`);
+                    const catDocRef = doc(catsCol, catId);
+                    await setDoc(catDocRef, newCat);
+                } else {
+                    customCategories.push(newCat);
+                    updateCustomCategoriesUI();
+                }
+
+                iconEl.value = '';
+                nameEl.value = '';
+                hintEl.value = '';
+                exampleEl.value = '';
+                showToast(`Added "${newCat.name}" for everyone on your network!`, 'success');
+            } catch (err) {
+                console.error('Failed to save custom category:', err);
+                showToast('Could not save category.', 'error');
+            }
+        }
+
+        async function deleteCustomCategory(catId) {
+            if (!catId) return;
+            try {
+                const user = authReadyPromise ? await authReadyPromise : null;
+                if (db && user && networkKey) {
+                    const catDocRef = doc(db, 'artifacts', appId, 'public', 'data', `bk_categories_${networkKey}`, catId);
+                    await deleteDoc(catDocRef);
+                } else {
+                    customCategories = customCategories.filter(c => c.id !== catId);
+                    updateCustomCategoriesUI();
+                }
+                showToast('Category removed.', 'info');
+            } catch (err) {
+                console.error('Failed to delete custom category:', err);
+                showToast('Could not remove category.', 'error');
+            }
+        }
+
         async function startNetworkPresenceTracker() {
             try {
                 const wifiFp = await probeLocalWifiFingerprint();
-                const netKey = computeNetworkLobbyId(wifiFp);
+                networkKey = computeNetworkLobbyId(wifiFp);
                 const user = authReadyPromise ? await authReadyPromise : null;
 
                 if (db && user) {
-                    const presenceCol = collection(db, 'artifacts', appId, 'public', 'data', `bk_presence_${netKey}`);
+                    const presenceCol = collection(db, 'artifacts', appId, 'public', 'data', `bk_presence_${networkKey}`);
                     const myDoc = doc(presenceCol, state.myId);
 
                     const beat = () => setDoc(myDoc, { lastSeen: Date.now() }).catch(() => {});
@@ -809,7 +1017,22 @@
                             if (now - (d.data()?.lastSeen || 0) < 40000) active++;
                         });
                         updateOnlinePlayersUI(active);
-                    });
+                    }, (err) => console.error('Presence error:', err));
+
+                    // Real-time sync of shared custom categories on the same network
+                    const catsCol = collection(db, 'artifacts', appId, 'public', 'data', `bk_categories_${networkKey}`);
+                    unsubCustomCategories = onSnapshot(catsCol, (snap) => {
+                        const loaded = [];
+                        snap.forEach(d => {
+                            const data = d.data();
+                            if (data && data.name) {
+                                loaded.push({ id: d.id, ...data });
+                            }
+                        });
+                        loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        customCategories = loaded;
+                        updateCustomCategoriesUI();
+                    }, (err) => console.error('Custom categories sync error:', err));
 
                     window.addEventListener('beforeunload', () => {
                         deleteDoc(myDoc).catch(() => {});
@@ -1647,14 +1870,20 @@
         }
 
         // --- 7-ROUND BALL KNOWLEDGE ORCHESTRATION (HOST) ---
+        function getAllAvailableCategories() {
+            return [...customCategories, ...CATEGORIES];
+        }
+
         function pickRandomCategoryHost() {
-            if (state.usedCategoryIndices.length >= CATEGORIES.length) {
-                state.usedCategoryIndices = [];
+            const pool = getAllAvailableCategories();
+            if (state.usedCategoryKeys.length >= pool.length) {
+                state.usedCategoryKeys = [];
             }
-            const available = CATEGORIES.map((_, i) => i).filter(i => !state.usedCategoryIndices.includes(i));
-            const chosenIdx = available[Math.floor(Math.random() * available.length)];
-            state.usedCategoryIndices.push(chosenIdx);
-            return CATEGORIES[chosenIdx];
+            const available = pool.filter(cat => !state.usedCategoryKeys.includes(cat.name.toLowerCase()));
+            const candidates = available.length > 0 ? available : pool;
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            state.usedCategoryKeys.push(chosen.name.toLowerCase());
+            return chosen;
         }
 
         function shuffleArray(arr) {
@@ -1685,7 +1914,7 @@
                 ? TOTAL_ROUNDS
                 : Math.min(20, Math.max(1, parseInt(state.settings.totalRounds) || TOTAL_ROUNDS));
             state.currentRound = 1;
-            state.usedCategoryIndices = [];
+            state.usedCategoryKeys = [];
 
             beginAnswerRoundHost();
         }
@@ -2108,6 +2337,26 @@
             document.getElementById('btn-join-room').addEventListener('click', joinRoom);
             document.getElementById('btn-leave-lobby').addEventListener('click', resetToLanding);
             document.getElementById('btn-leave-waiting').addEventListener('click', resetToLanding);
+
+            const customModal = document.getElementById('custom-categories-modal');
+            document.getElementById('btn-open-custom-cats-landing').addEventListener('click', () => {
+                updateCustomCategoriesUI();
+                customModal.classList.remove('hidden');
+            });
+            document.getElementById('btn-open-custom-cats-lobby').addEventListener('click', () => {
+                updateCustomCategoriesUI();
+                customModal.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-custom-cats').addEventListener('click', () => {
+                customModal.classList.add('hidden');
+            });
+            customModal.addEventListener('click', (e) => {
+                if (e.target === customModal) customModal.classList.add('hidden');
+            });
+            document.getElementById('btn-save-custom-cat').addEventListener('click', saveNewCustomCategory);
+            document.getElementById('custom-cat-name').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveNewCustomCategory();
+            });
 
             document.querySelectorAll('.rating-card-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
